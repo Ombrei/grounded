@@ -12,12 +12,26 @@ export default function HabitsManagerPage() {
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6">
+      <div
+        className="flex flex-wrap items-end justify-between gap-4 border-b pb-5"
+        style={{ borderColor: 'var(--border-subtle)' }}
+      >
         <div>
-          <h1 className="text-2xl font-bold text-white">Habit Blueprint</h1>
-          <p className="text-xs text-slate-400">
-            Every habit has a tiny Minimum version and a 2-minute first step so you never freeze.
+          <div
+            className="font-mono-num text-[11px] uppercase tracking-widest"
+            style={{ color: 'var(--blue)' }}
+          >
+            Habit Blueprint
+          </div>
+          <h1
+            className="font-display mt-1 text-3xl font-medium"
+            style={{ color: 'var(--text-main)' }}
+          >
+            All Habits
+          </h1>
+          <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
+            Every habit includes a low-battery minimum and a tiny 2-minute first step.
           </p>
         </div>
         <button
@@ -25,49 +39,65 @@ export default function HabitsManagerPage() {
             setEditingHabit(null);
             setModalOpen(true);
           }}
-          className="tactile-btn flex items-center gap-2 rounded-2xl bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-400"
+          className="tactile-btn flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
+          style={{ backgroundColor: 'var(--spark)', color: 'var(--spark-ink)' }}
         >
           <Plus className="h-4 w-4" />
           New Habit
         </button>
       </div>
 
-      <div className="space-y-3">
+      <div
+        className="surface-card divide-y rounded-2xl px-5"
+        style={{ borderColor: 'var(--border-subtle)' }}
+      >
         {state.habits.map((habit) => (
           <div
             key={habit.id}
-            className={`glass-card flex flex-col justify-between gap-3 rounded-3xl p-4 sm:flex-row sm:items-center ${
+            className={`flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center ${
               habit.archived ? 'opacity-50' : ''
             }`}
+            style={{ borderColor: 'var(--border-subtle)' }}
           >
             <div>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium uppercase tracking-wider">
-                <span className="rounded-full bg-indigo-500/15 px-2.5 py-0.5 text-indigo-300">
-                  {habit.timeBucket}
-                </span>
-                <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-slate-300">
-                  {habit.scheduleType.replace('_', ' ')}
-                </span>
+              <div
+                className="font-mono-num flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-wider"
+                style={{ color: 'var(--text-soft)' }}
+              >
+                <span style={{ color: 'var(--blue)' }}>{habit.timeBucket}</span>
+                <span>·</span>
+                <span>{habit.scheduleType.replace('_', ' ')}</span>
                 {habit.kind === 'avoid' && (
-                  <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-amber-300">
-                    Avoid & Replace
-                  </span>
+                  <>
+                    <span>·</span>
+                    <span style={{ color: 'var(--sand)' }}>avoid & replace</span>
+                  </>
                 )}
               </div>
-              <h2 className="mt-1.5 text-base font-semibold text-white">{habit.title}</h2>
-              <p className="mt-1 text-xs text-slate-300">
-                <span className="text-teal-300">Min:</span> {habit.minimumLabel} •{' '}
-                <span className="text-indigo-300">Std:</span> {habit.standardLabel}
+              <h2
+                className="mt-1 text-base font-semibold"
+                style={{ color: 'var(--text-main)' }}
+              >
+                {habit.title}
+              </h2>
+              <p className="mt-1 text-xs" style={{ color: 'var(--text-muted)' }}>
+                <span style={{ color: 'var(--sage)' }}>Min:</span> {habit.minimumLabel} ·{' '}
+                <span style={{ color: 'var(--blue)' }}>Std:</span> {habit.standardLabel}
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 onClick={() => {
                   setEditingHabit(habit);
                   setModalOpen(true);
                 }}
-                className="tactile-btn rounded-xl border border-white/15 bg-white/5 p-2 text-slate-200 hover:bg-white/10"
+                className="tactile-btn rounded-lg border p-2"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--surface-inset)',
+                  color: 'var(--text-main)',
+                }}
                 title="Edit"
               >
                 <Edit3 className="h-4 w-4" />
@@ -79,14 +109,24 @@ export default function HabitsManagerPage() {
                     archived: !habit.archived,
                   })
                 }
-                className="tactile-btn rounded-xl border border-white/15 bg-white/5 p-2 text-slate-200 hover:bg-white/10"
+                className="tactile-btn rounded-lg border p-2"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--surface-inset)',
+                  color: 'var(--text-main)',
+                }}
                 title={habit.archived ? 'Restore' : 'Archive'}
               >
                 <Archive className="h-4 w-4" />
               </button>
               <button
                 onClick={() => deleteHabit(habit.id)}
-                className="tactile-btn rounded-xl border border-white/15 bg-white/5 p-2 text-rose-300 hover:bg-rose-500/20"
+                className="tactile-btn rounded-lg border p-2"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--surface-inset)',
+                  color: 'var(--spark)',
+                }}
                 title="Delete"
               >
                 <Trash2 className="h-4 w-4" />

@@ -1,4 +1,12 @@
 import type { Metadata, Viewport } from 'next';
+import '@fontsource/fraunces/500.css';
+import '@fontsource/fraunces/600.css';
+import '@fontsource/plus-jakarta-sans/400.css';
+import '@fontsource/plus-jakarta-sans/500.css';
+import '@fontsource/plus-jakarta-sans/600.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/600.css';
 import { AppShell } from '@/components/AppShell';
 import { GroundedProvider } from '@/lib/store';
 import './globals.css';
@@ -19,7 +27,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#090d16',
+  themeColor: '#14181c',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,

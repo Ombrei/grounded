@@ -2,7 +2,7 @@
 
 import React, { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { BatteryLow, Check, Flame, Sun, Sunset, X, Zap } from 'lucide-react';
+import { BatteryLow, Check, Play, Sun, Sunset, X } from 'lucide-react';
 import { getDesktopBridge } from '@/lib/desktopBridge';
 import { useGrounded } from '@/lib/store';
 
@@ -30,29 +30,40 @@ function CheckinContent() {
 
   return (
     <div className="grounded-backdrop flex min-h-screen items-center justify-center p-4">
-      <div className="glass-hud relative w-full max-w-md rounded-3xl p-6">
+      <div className="surface-hud relative w-full max-w-md rounded-2xl p-6">
         <button
           onClick={closeOrHome}
-          className="absolute right-4 top-4 rounded-full p-2 text-slate-400 hover:bg-white/10 hover:text-white"
+          className="absolute right-4 top-4 rounded-lg p-1.5"
+          style={{ color: 'var(--text-muted)' }}
           aria-label="Dismiss"
         >
           <X className="h-4 w-4" />
         </button>
 
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-300">
+        <div
+          className="font-mono-num flex items-center gap-2 text-[11px] font-medium uppercase tracking-widest"
+          style={{ color: 'var(--blue)' }}
+        >
           {period === 'evening' ? (
-            <Sunset className="h-4 w-4 text-amber-300" />
+            <Sunset className="h-3.5 w-3.5" />
           ) : (
-            <Sun className="h-4 w-4 text-teal-300" />
+            <Sun className="h-3.5 w-3.5" />
           )}
-          {period === 'evening' ? 'Evening Wind-Down Check-In' : 'Morning Grounding Check-In'}
+          {period === 'evening' ? 'Evening Check-In' : 'Morning Check-In'}
         </div>
 
-        <h1 className="mt-2 text-xl font-bold text-white">
+        <h1
+          className="font-display mt-2 text-2xl font-medium"
+          style={{ color: 'var(--text-main)' }}
+        >
           How is your battery right now?
         </h1>
-        <p className="mt-1 text-xs text-slate-300">
-          Rolling momentum is <span className="font-semibold text-teal-300">{overallMomentum}%</span>. Pick one tiny anchor—no overwhelm.
+        <p className="mt-1 text-xs" style={{ color: 'var(--text-muted)' }}>
+          14-day rhythm is{' '}
+          <span className="font-mono-num font-semibold" style={{ color: 'var(--sage)' }}>
+            {overallMomentum}%
+          </span>
+          . Pick one small anchor.
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-2">
@@ -60,50 +71,73 @@ function CheckinContent() {
             onClick={() => {
               if (!state.progress.lowBatteryMode) toggleLowBatteryMode();
             }}
-            className={`tactile-btn flex items-center justify-center gap-2 rounded-2xl border py-2.5 text-xs font-semibold ${
-              state.progress.lowBatteryMode
-                ? 'border-amber-400 bg-amber-500/25 text-amber-100'
-                : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
-            }`}
+            className="tactile-btn flex items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold"
+            style={{
+              borderColor: state.progress.lowBatteryMode
+                ? 'var(--spark)'
+                : 'var(--border-subtle)',
+              backgroundColor: state.progress.lowBatteryMode
+                ? 'var(--spark-soft)'
+                : 'var(--surface-inset)',
+              color: state.progress.lowBatteryMode ? 'var(--spark)' : 'var(--text-muted)',
+            }}
           >
             <BatteryLow className="h-4 w-4" />
-            Low Battery (Minimums)
+            Low Battery
           </button>
 
           <button
             onClick={() => {
               if (state.progress.lowBatteryMode) toggleLowBatteryMode();
             }}
-            className={`tactile-btn flex items-center justify-center gap-2 rounded-2xl border py-2.5 text-xs font-semibold ${
-              !state.progress.lowBatteryMode
-                ? 'border-teal-400 bg-teal-500/20 text-teal-100'
-                : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
-            }`}
+            className="tactile-btn flex items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold"
+            style={{
+              borderColor: !state.progress.lowBatteryMode
+                ? 'var(--sage)'
+                : 'var(--border-subtle)',
+              backgroundColor: !state.progress.lowBatteryMode
+                ? 'var(--sage-soft)'
+                : 'var(--surface-inset)',
+              color: !state.progress.lowBatteryMode ? 'var(--sage)' : 'var(--text-muted)',
+            }}
           >
-            <Flame className="h-4 w-4" />
             Steady Energy
           </button>
         </div>
 
-        <div className="mt-5 space-y-2.5">
-          {rightNowHabits.slice(0, 3).map((habit) => (
+        <div className="mt-5 space-y-2">
+          {rightNowHabits.slice(0, 3).map((habit, i) => (
             <div
               key={habit.id}
-              className="flex items-center justify-between gap-3 rounded-2xl border border-white/12 bg-white/5 p-3"
+              className="flex items-center justify-between gap-3 rounded-xl border p-3"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                borderLeft: i === 0 ? '2px solid var(--spark)' : undefined,
+                backgroundColor: 'var(--surface-inset)',
+              }}
             >
               <div className="min-w-0">
-                <div className="truncate text-sm font-semibold text-white">{habit.title}</div>
-                <div className="truncate text-xs text-slate-300">
+                <div
+                  className="truncate text-sm font-semibold"
+                  style={{ color: 'var(--text-main)' }}
+                >
+                  {habit.title}
+                </div>
+                <div className="truncate text-xs" style={{ color: 'var(--text-muted)' }}>
                   {state.progress.lowBatteryMode ? habit.minimumLabel : habit.standardLabel}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   onClick={() => setJustStartHabit(habit)}
-                  className="tactile-btn rounded-xl bg-white/10 p-2 text-teal-300 hover:bg-white/20"
+                  className="tactile-btn rounded-lg p-2"
+                  style={{
+                    backgroundColor: i === 0 ? 'var(--spark)' : 'var(--surface-2)',
+                    color: i === 0 ? 'var(--spark-ink)' : 'var(--spark)',
+                  }}
                   title="2-Min Just Start"
                 >
-                  <Zap className="h-4 w-4" />
+                  <Play className="h-3.5 w-3.5" />
                 </button>
                 <button
                   onClick={() =>
@@ -112,7 +146,8 @@ function CheckinContent() {
                       state.progress.lowBatteryMode ? 'minimum' : 'standard'
                     )
                   }
-                  className="tactile-btn rounded-xl bg-teal-500/85 p-2 text-slate-950 hover:bg-teal-400"
+                  className="tactile-btn rounded-lg p-2"
+                  style={{ backgroundColor: 'var(--sage-soft)', color: 'var(--sage)' }}
                   title="Mark Done"
                 >
                   <Check className="h-4 w-4" />
@@ -121,15 +156,26 @@ function CheckinContent() {
             </div>
           ))}
           {rightNowHabits.length === 0 && (
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center text-sm text-teal-200">
-              All Right Now habits are already checked off!
+            <div
+              className="rounded-xl border p-4 text-center text-sm"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--sage)',
+              }}
+            >
+              All Right Now habits are already checked off.
             </div>
           )}
         </div>
 
         <button
           onClick={closeOrHome}
-          className="tactile-btn mt-5 w-full rounded-2xl border border-white/15 bg-white/10 py-2.5 text-sm font-medium text-white hover:bg-white/15"
+          className="tactile-btn mt-5 w-full rounded-xl border py-2.5 text-sm font-medium"
+          style={{
+            borderColor: 'var(--border-strong)',
+            backgroundColor: 'var(--surface-2)',
+            color: 'var(--text-main)',
+          }}
         >
           Back to what I was doing
         </button>
@@ -140,7 +186,7 @@ function CheckinContent() {
 
 export default function CheckinPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
+    <Suspense fallback={<div className="min-h-screen" style={{ backgroundColor: 'var(--bg-canvas)' }} />}>
       <CheckinContent />
     </Suspense>
   );

@@ -4,7 +4,7 @@ export function generateScriptableWidgetCode(
 ): string {
   const cleanUrl = baseUrl.replace(/\/+$/, '');
   const safeToken = token || 'YOUR_GROUNDED_API_TOKEN';
-  return `// Grounded — Scriptable iOS Home/Lock Screen Widget
+  return `// Grounded — Scriptable iOS Home/Lock Screen Widget (Slate & Sage)
 // Paste this into the free Scriptable app on your iPhone.
 const API_URL = "${cleanUrl}/api/widget?token=${safeToken}";
 
@@ -15,7 +15,7 @@ async function run() {
 
   const w = new ListWidget();
   const bg = new LinearGradient();
-  bg.colors = [new Color("#090d16"), new Color("#111a2e")];
+  bg.colors = [new Color("#14181c"), new Color("#1f262c")];
   bg.locations = [0, 1];
   w.backgroundGradient = bg;
   w.setPadding(14, 16, 14, 16);
@@ -23,25 +23,25 @@ async function run() {
 
   const header = w.addStack();
   header.centerAlignContent();
-  const title = header.addText("GROUNDED • " + data.timeBucket.toUpperCase());
-  title.font = Font.boldSystemFont(11);
-  title.textColor = new Color("#818cf8");
+  const title = header.addText("GROUNDED · " + data.timeBucket.toUpperCase());
+  title.font = Font.semiboldSystemFont(11);
+  title.textColor = new Color("#7d9db8");
   header.addSpacer();
   const mom = header.addText(data.momentumScore + "%");
   mom.font = Font.boldRoundedSystemFont(13);
-  mom.textColor = new Color("#2dd4bf");
+  mom.textColor = new Color("#7ea88e");
 
   w.addSpacer(8);
 
   if (data.focusHabits.length === 0) {
-    const done = w.addText("All Right Now habits done!");
+    const done = w.addText("This window is clear.");
     done.font = Font.semiboldSystemFont(14);
-    done.textColor = Color.white();
+    done.textColor = new Color("#ede9e0");
   } else {
     for (const h of data.focusHabits.slice(0, 3)) {
-      const row = w.addText("• " + h.label);
+      const row = w.addText("· " + h.label);
       row.font = Font.mediumSystemFont(13);
-      row.textColor = new Color("#e2e8f0");
+      row.textColor = new Color("#ede9e0");
       row.lineLimit = 1;
       w.addSpacer(4);
     }
@@ -49,11 +49,11 @@ async function run() {
 
   w.addSpacer();
   const footer = w.addText(
-    (data.lowBatteryMode ? "Low-Battery Mode • " : "") +
-    data.remainingCount + " remaining • Tap to check in"
+    (data.lowBatteryMode ? "Low-Battery · " : "") +
+    data.remainingCount + " remaining · Tap to check in"
   );
   footer.font = Font.systemFont(10);
-  footer.textColor = new Color("#94a3b8");
+  footer.textColor = new Color("#9aa3aa");
 
   if (config.runsInWidget) {
     Script.setWidget(w);

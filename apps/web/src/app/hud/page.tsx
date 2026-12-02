@@ -7,10 +7,9 @@ import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
-  Flame,
   Pin,
+  Play,
   Plus,
-  Zap,
 } from 'lucide-react';
 import { getDesktopBridge } from '@/lib/desktopBridge';
 import { useGrounded } from '@/lib/store';
@@ -67,55 +66,72 @@ export default function FloatingHudPage() {
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-transparent p-1.5 select-none">
-      <div className="glass-hud flex h-full flex-col rounded-2xl p-3">
+      <div className="surface-hud flex h-full flex-col rounded-2xl p-3">
         {/* Draggable Top Bar */}
         <div className="drag-region flex items-center justify-between gap-2 pb-2">
           <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-teal-400 shadow-[0_0_8px_#2dd4bf]" />
-            <span className="text-xs font-bold tracking-wide text-white">GROUNDED</span>
-            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] uppercase text-indigo-300">
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: 'var(--sage)' }}
+            />
+            <span
+              className="font-display text-sm font-semibold"
+              style={{ color: 'var(--text-main)' }}
+            >
+              Grounded
+            </span>
+            <span
+              className="font-mono-num text-[10px] uppercase tracking-wider"
+              style={{ color: 'var(--blue)' }}
+            >
               {currentBucket}
             </span>
           </div>
 
           <div className="no-drag flex items-center gap-1">
-            <span className="mr-1 inline-flex items-center gap-0.5 text-[11px] font-semibold text-teal-300">
-              <Flame className="h-3 w-3" />
+            <span
+              className="font-mono-num mr-1 text-[11px] font-medium"
+              style={{ color: 'var(--sage)' }}
+            >
               {overallMomentum}%
             </span>
             <button
               onClick={toggleLowBatteryMode}
               title="Toggle Low-Battery Mode"
-              className={`rounded-lg p-1.5 ${
-                state.progress.lowBatteryMode
-                  ? 'bg-amber-500/25 text-amber-200'
-                  : 'text-slate-400 hover:bg-white/10 hover:text-white'
-              }`}
+              className="rounded-lg p-1.5"
+              style={{
+                backgroundColor: state.progress.lowBatteryMode
+                  ? 'var(--spark-soft)'
+                  : 'transparent',
+                color: state.progress.lowBatteryMode ? 'var(--spark)' : 'var(--text-muted)',
+              }}
             >
               <BatteryLow className="h-3.5 w-3.5" />
             </button>
             <button
               onClick={handlePin}
               title={pinned ? 'Pinned Always-on-Top' : 'Unpinned'}
-              className={`rounded-lg p-1.5 ${
-                pinned
-                  ? 'bg-indigo-500/25 text-indigo-200'
-                  : 'text-slate-400 hover:bg-white/10 hover:text-white'
-              }`}
+              className="rounded-lg p-1.5"
+              style={{
+                backgroundColor: pinned ? 'var(--blue-soft)' : 'transparent',
+                color: pinned ? 'var(--blue)' : 'var(--text-muted)',
+              }}
             >
               <Pin className="h-3.5 w-3.5" />
             </button>
             <button
               onClick={handleOpenMain}
               title="Open Full Cockpit"
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
+              className="rounded-lg p-1.5"
+              style={{ color: 'var(--text-muted)' }}
             >
               <ExternalLink className="h-3.5 w-3.5" />
             </button>
             <button
               onClick={handleCollapse}
               title={collapsed ? 'Expand HUD' : 'Collapse HUD'}
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
+              className="rounded-lg p-1.5"
+              style={{ color: 'var(--text-muted)' }}
             >
               {collapsed ? (
                 <ChevronDown className="h-3.5 w-3.5" />
@@ -131,21 +147,39 @@ export default function FloatingHudPage() {
             {/* Top 3 Right Now Habits */}
             <div className="mt-1 flex-1 space-y-2 overflow-y-auto pr-0.5">
               {rightNowHabits.length === 0 ? (
-                <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-center text-xs text-slate-300">
-                  Right Now queue clear! Nice momentum.
+                <div
+                  className="rounded-xl border p-3 text-center text-xs"
+                  style={{
+                    borderColor: 'var(--border-subtle)',
+                    backgroundColor: 'var(--surface-inset)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  This window is clear. Nice rhythm.
                 </div>
               ) : (
-                rightNowHabits.slice(0, 3).map((habit) => (
+                rightNowHabits.slice(0, 3).map((habit, index) => (
                   <div
                     key={habit.id}
-                    className="rounded-xl border border-white/12 bg-white/5 p-2.5"
+                    className="rounded-xl border p-2.5"
+                    style={{
+                      borderColor: 'var(--border-subtle)',
+                      borderLeft: index === 0 ? '2px solid var(--spark)' : undefined,
+                      backgroundColor: 'var(--surface-inset)',
+                    }}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold text-white">
+                        <div
+                          className="truncate text-xs font-semibold"
+                          style={{ color: 'var(--text-main)' }}
+                        >
                           {habit.title}
                         </div>
-                        <div className="mt-0.5 truncate text-[11px] text-slate-300">
+                        <div
+                          className="mt-0.5 truncate text-[11px]"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
                           {state.progress.lowBatteryMode
                             ? habit.minimumLabel
                             : habit.standardLabel}
@@ -155,9 +189,14 @@ export default function FloatingHudPage() {
                         <button
                           onClick={() => setJustStartHabit(habit)}
                           title="2-Min Just Start"
-                          className="tactile-btn rounded-lg bg-white/10 p-1.5 text-teal-300 hover:bg-white/20"
+                          className="tactile-btn rounded-lg p-1.5"
+                          style={{
+                            backgroundColor:
+                              index === 0 ? 'var(--spark)' : 'var(--surface-2)',
+                            color: index === 0 ? 'var(--spark-ink)' : 'var(--spark)',
+                          }}
                         >
-                          <Zap className="h-3.5 w-3.5" />
+                          <Play className="h-3 w-3" />
                         </button>
                         <button
                           onClick={() =>
@@ -167,7 +206,11 @@ export default function FloatingHudPage() {
                             )
                           }
                           title="Complete"
-                          className="tactile-btn rounded-lg bg-teal-500/85 p-1.5 text-slate-950 hover:bg-teal-400"
+                          className="tactile-btn rounded-lg p-1.5"
+                          style={{
+                            backgroundColor: 'var(--sage-soft)',
+                            color: 'var(--sage)',
+                          }}
                         >
                           <Check className="h-3.5 w-3.5" />
                         </button>
@@ -184,12 +227,21 @@ export default function FloatingHudPage() {
                 type="text"
                 value={dumpDraft}
                 onChange={(e) => setDumpDraft(e.target.value)}
-                placeholder="Quick brain dump..."
-                className="w-full rounded-xl border border-white/15 bg-black/35 px-2.5 py-1.5 text-xs text-white placeholder-slate-400 outline-none focus:border-indigo-400"
+                placeholder="Park a distracting thought..."
+                className="w-full rounded-xl border px-2.5 py-1.5 text-xs outline-none"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--surface-inset)',
+                  color: 'var(--text-main)',
+                }}
               />
               <button
                 type="submit"
-                className="tactile-btn rounded-xl bg-indigo-500/80 px-2.5 py-1.5 text-white hover:bg-indigo-400"
+                className="tactile-btn rounded-xl px-2.5 py-1.5"
+                style={{
+                  backgroundColor: 'var(--sand-soft)',
+                  color: 'var(--sand)',
+                }}
                 aria-label="Park thought"
               >
                 <Plus className="h-3.5 w-3.5" />

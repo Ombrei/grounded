@@ -3,14 +3,14 @@
 import React, { useEffect, useState } from 'react';
 
 const PARTICLES = [
-  { tx: '-54px', ty: '-42px', color: '#818cf8' },
-  { tx: '58px', ty: '-38px', color: '#2dd4bf' },
-  { tx: '-36px', ty: '-68px', color: '#38bdf8' },
-  { tx: '36px', ty: '-64px', color: '#f59e0b' },
-  { tx: '-68px', ty: '12px', color: '#4ade80' },
-  { tx: '68px', ty: '16px', color: '#818cf8' },
-  { tx: '-24px', ty: '48px', color: '#2dd4bf' },
-  { tx: '28px', ty: '46px', color: '#fb923c' },
+  { tx: '-50px', ty: '-40px', color: 'var(--sage)' },
+  { tx: '54px', ty: '-36px', color: 'var(--blue)' },
+  { tx: '-34px', ty: '-62px', color: 'var(--sand)' },
+  { tx: '34px', ty: '-58px', color: 'var(--spark)' },
+  { tx: '-62px', ty: '12px', color: 'var(--sage)' },
+  { tx: '62px', ty: '16px', color: 'var(--blue)' },
+  { tx: '-24px', ty: '46px', color: 'var(--sand)' },
+  { tx: '26px', ty: '44px', color: 'var(--spark)' },
 ];
 
 export function ParticleBurst({ trigger }: { trigger: number }) {
@@ -35,11 +35,10 @@ export function ParticleBurst({ trigger }: { trigger: number }) {
         {PARTICLES.map((p, idx) => (
           <span
             key={idx}
-            className="particle-dot absolute left-1/2 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
+            className="particle-dot absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={
               {
                 backgroundColor: p.color,
-                boxShadow: `0 0 12px ${p.color}`,
                 '--tx': p.tx,
                 '--ty': p.ty,
               } as React.CSSProperties

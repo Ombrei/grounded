@@ -1,16 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import {
-  Bell,
-  Check,
-  Copy,
-  Monitor,
-  Plus,
-  Smartphone,
-  Sparkles,
-  Trash2,
-} from 'lucide-react';
+import { Bell, Check, Copy, Monitor, Plus, Smartphone, Trash2 } from 'lucide-react';
 import { DistractionRule } from '@grounded/shared';
 import { getDesktopBridge } from '@/lib/desktopBridge';
 import { generateScriptableWidgetCode } from '@/lib/server/scriptableTemplate';
@@ -51,12 +42,16 @@ export default function IntegrationsPage() {
   const handleEnablePush = async () => {
     try {
       if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-        setPushStatus('Push is only supported in installed iOS Home Screen PWA (iOS 16.4+) or modern desktop browsers.');
+        setPushStatus(
+          'Push requires an installed iOS Home Screen PWA (iOS 16.4+) or modern desktop browser.'
+        );
         return;
       }
       const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
       if (!vapidKey) {
-        setPushStatus('Add NEXT_PUBLIC_VAPID_PUBLIC_KEY to .env.local / Vercel to activate Web Push.');
+        setPushStatus(
+          'Add NEXT_PUBLIC_VAPID_PUBLIC_KEY to .env.local / Vercel to activate Web Push.'
+        );
         return;
       }
       const perm = await Notification.requestPermission();
@@ -125,33 +120,50 @@ export default function IntegrationsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-white">iOS & Windows PC Integration</h1>
-        <p className="text-xs text-slate-400">
-          Mode: <strong className="text-teal-300">{storageMode === 'supabase' ? 'Cloud Sync Active' : 'Local Mode (Zero-Key Quickstart)'}</strong>
-        </p>
+      <div className="border-b pb-5" style={{ borderColor: 'var(--border-subtle)' }}>
+        <div
+          className="font-mono-num text-[11px] uppercase tracking-widest"
+          style={{ color: 'var(--blue)' }}
+        >
+          Always In Sight · {storageMode === 'supabase' ? 'Cloud Sync Active' : 'Local Mode'}
+        </div>
+        <h1
+          className="font-display mt-1 text-3xl font-medium"
+          style={{ color: 'var(--text-main)' }}
+        >
+          iPhone & Windows Integration
+        </h1>
       </div>
 
       {/* Windows PC Awareness & Distraction Rules */}
-      <section className="glass-card rounded-3xl p-5 space-y-4">
+      <section className="surface-card rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Monitor className="h-5 w-5 text-indigo-300" />
-            <h2 className="text-base font-semibold text-white">
-              Windows PC HUD & Smart Nudge Rules
+            <Monitor className="h-4 w-4" style={{ color: 'var(--blue)' }} />
+            <h2
+              className="font-display text-lg font-medium"
+              style={{ color: 'var(--text-main)' }}
+            >
+              Windows PC Awareness & Nudges
             </h2>
           </div>
           {bridge && (
             <div className="flex items-center gap-2">
               <button
                 onClick={() => bridge.triggerTestCheckin('morning')}
-                className="tactile-btn rounded-xl bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/15"
+                className="tactile-btn rounded-xl border px-3 py-1.5 text-xs font-medium"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--surface-inset)',
+                  color: 'var(--text-main)',
+                }}
               >
-                Test Check-In Popup
+                Test Check-In
               </button>
               <button
                 onClick={() => bridge.triggerTestNudge('distraction', 'YouTube')}
-                className="tactile-btn rounded-xl bg-indigo-500/80 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-400"
+                className="tactile-btn rounded-xl px-3 py-1.5 text-xs font-semibold"
+                style={{ backgroundColor: 'var(--spark)', color: 'var(--spark-ink)' }}
               >
                 Test Gentle Nudge
               </button>
@@ -160,9 +172,15 @@ export default function IntegrationsPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl border border-white/10 bg-black/25 p-3">
-            <label className="block text-xs text-slate-300">
-              Nudge Cooldown (minutes between reminders)
+          <div
+            className="rounded-xl border p-3.5"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--surface-inset)',
+            }}
+          >
+            <label className="block text-xs" style={{ color: 'var(--text-muted)' }}>
+              Nudge Cooldown (minutes)
             </label>
             <input
               type="number"
@@ -172,13 +190,24 @@ export default function IntegrationsPage() {
               onChange={(e) =>
                 updateDesktopSettings({ cooldownMinutes: Number(e.target.value) || 25 })
               }
-              className="mt-1.5 w-28 rounded-xl border border-white/15 bg-black/40 px-3 py-1.5 text-sm text-white"
+              className="font-mono-num mt-1.5 w-28 rounded-lg border px-3 py-1.5 text-sm"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                backgroundColor: 'var(--surface-2)',
+                color: 'var(--text-main)',
+              }}
             />
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-black/25 p-3">
-            <label className="block text-xs text-slate-300">
-              Idle Return Nudge After (minutes away from keyboard)
+          <div
+            className="rounded-xl border p-3.5"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--surface-inset)',
+            }}
+          >
+            <label className="block text-xs" style={{ color: 'var(--text-muted)' }}>
+              Idle Return Nudge After (minutes)
             </label>
             <input
               type="number"
@@ -188,31 +217,42 @@ export default function IntegrationsPage() {
               onChange={(e) =>
                 updateDesktopSettings({ idleReturnMinutes: Number(e.target.value) || 10 })
               }
-              className="mt-1.5 w-28 rounded-xl border border-white/15 bg-black/40 px-3 py-1.5 text-sm text-white"
+              className="font-mono-num mt-1.5 w-28 rounded-lg border px-3 py-1.5 text-sm"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                backgroundColor: 'var(--surface-2)',
+                color: 'var(--text-main)',
+              }}
             />
           </div>
         </div>
 
         <div>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
-            Watched Distracting Apps / Browser Tab Titles (auto-paused in fullscreen & calls)
+          <h3
+            className="font-mono-num mb-2 text-[11px] uppercase tracking-wider"
+            style={{ color: 'var(--text-soft)' }}
+          >
+            Watched Distraction Keywords (paused in fullscreen & calls)
           </h3>
           <div className="flex flex-wrap gap-2">
             {state.progress.distractionRules.map((rule) => (
               <div
                 key={rule.id}
-                className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs ${
-                  rule.enabled
-                    ? 'border-indigo-400/40 bg-indigo-500/15 text-indigo-100'
-                    : 'border-white/10 bg-white/5 text-slate-400'
-                }`}
+                className="flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs"
+                style={{
+                  borderColor: rule.enabled ? 'var(--blue)' : 'var(--border-subtle)',
+                  backgroundColor: rule.enabled
+                    ? 'var(--blue-soft)'
+                    : 'var(--surface-inset)',
+                  color: rule.enabled ? 'var(--text-main)' : 'var(--text-soft)',
+                }}
               >
                 <button onClick={() => toggleRule(rule.id)} className="font-medium">
-                  {rule.label} <span className="opacity-60">({rule.match})</span>
+                  {rule.label} <span className="opacity-65">({rule.match})</span>
                 </button>
                 <button
                   onClick={() => removeRule(rule.id)}
-                  className="text-slate-400 hover:text-rose-300"
+                  style={{ color: 'var(--text-muted)' }}
                   aria-label={`Remove ${rule.label}`}
                 >
                   <Trash2 className="h-3 w-3" />
@@ -226,17 +266,32 @@ export default function IntegrationsPage() {
               value={newRuleLabel}
               onChange={(e) => setNewRuleLabel(e.target.value)}
               placeholder="Label (e.g., Discord)"
-              className="rounded-xl border border-white/15 bg-black/30 px-3 py-1.5 text-xs text-white"
+              className="rounded-xl border px-3 py-1.5 text-xs"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                backgroundColor: 'var(--surface-inset)',
+                color: 'var(--text-main)',
+              }}
             />
             <input
               value={newRuleMatch}
               onChange={(e) => setNewRuleMatch(e.target.value)}
-              placeholder="Match keyword (e.g., discord)"
-              className="rounded-xl border border-white/15 bg-black/30 px-3 py-1.5 text-xs text-white"
+              placeholder="Keyword (e.g., discord)"
+              className="rounded-xl border px-3 py-1.5 text-xs"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                backgroundColor: 'var(--surface-inset)',
+                color: 'var(--text-main)',
+              }}
             />
             <button
               type="submit"
-              className="tactile-btn inline-flex items-center gap-1 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20"
+              className="tactile-btn inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-medium"
+              style={{
+                borderColor: 'var(--border-strong)',
+                backgroundColor: 'var(--surface-2)',
+                color: 'var(--text-main)',
+              }}
             >
               <Plus className="h-3.5 w-3.5" /> Add Watch Rule
             </button>
@@ -245,94 +300,134 @@ export default function IntegrationsPage() {
       </section>
 
       {/* iOS PWA + Push Notifications */}
-      <section className="glass-card rounded-3xl p-5 space-y-4">
+      <section className="surface-card rounded-2xl p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <Smartphone className="h-5 w-5 text-teal-300" />
-          <h2 className="text-base font-semibold text-white">
-            iPhone PWA + Home Screen Push & Badge
+          <Smartphone className="h-4 w-4" style={{ color: 'var(--sage)' }} />
+          <h2
+            className="font-display text-lg font-medium"
+            style={{ color: 'var(--text-main)' }}
+          >
+            iPhone Home Screen PWA & Push
           </h2>
         </div>
-        <ol className="list-decimal space-y-1.5 pl-5 text-xs text-slate-300">
-          <li>Open your deployed Vercel HTTPS URL in <strong>Safari on iPhone</strong>.</li>
-          <li>Tap the <strong>Share</strong> icon and choose <strong>Add to Home Screen</strong>.</li>
-          <li>Open Grounded from your Home Screen icon, come back here, and tap Enable Push below.</li>
+        <ol
+          className="list-decimal space-y-1.5 pl-5 text-xs"
+          style={{ color: 'var(--text-muted)' }}
+        >
+          <li>Open your deployed Vercel HTTPS URL in Safari on iPhone.</li>
+          <li>Tap Share and choose Add to Home Screen.</li>
+          <li>Open Grounded from your Home Screen icon and enable push below.</li>
         </ol>
         <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={handleEnablePush}
-            className="tactile-btn inline-flex items-center gap-2 rounded-2xl bg-teal-500/90 px-4 py-2.5 text-xs font-semibold text-slate-950 hover:bg-teal-400"
+            className="tactile-btn inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold"
+            style={{ backgroundColor: 'var(--sage)', color: 'var(--sage-ink)' }}
           >
             <Bell className="h-4 w-4" />
             Enable iOS Push & Test Alert
           </button>
-          {pushStatus && <span className="text-xs text-slate-200">{pushStatus}</span>}
+          {pushStatus && (
+            <span className="text-xs" style={{ color: 'var(--text-main)' }}>
+              {pushStatus}
+            </span>
+          )}
         </div>
       </section>
 
-      {/* Personal API Token & Apple Shortcuts */}
-      <section className="glass-card rounded-3xl p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-amber-300" />
-          <h2 className="text-base font-semibold text-white">
-            Apple Shortcuts Automation Hooks
-          </h2>
-        </div>
+      {/* Apple Shortcuts */}
+      <section className="surface-card rounded-2xl p-5 space-y-4">
+        <h2
+          className="font-display text-lg font-medium"
+          style={{ color: 'var(--text-main)' }}
+        >
+          Apple Shortcuts Hooks
+        </h2>
 
         <div>
-          <label className="block text-xs text-slate-300">
-            Personal API Token (matches GROUNDED_API_TOKEN in Vercel/env)
+          <label className="block text-xs" style={{ color: 'var(--text-muted)' }}>
+            Personal API Token (matches GROUNDED_API_TOKEN)
           </label>
           <input
             value={state.progress.apiToken}
             onChange={(e) => updateDesktopSettings({ apiToken: e.target.value })}
-            placeholder="Paste your GROUNDED_API_TOKEN here for copy-ready snippets"
-            className="mt-1.5 w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-xs text-white"
+            placeholder="Paste GROUNDED_API_TOKEN here"
+            className="font-mono-num mt-1.5 w-full rounded-xl border px-3 py-2 text-xs"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--surface-inset)',
+              color: 'var(--text-main)',
+            }}
           />
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 text-xs space-y-1.5">
-            <div className="font-semibold text-teal-300">Recipe 1: Morning Wake-Up Check-in</div>
-            <p className="text-slate-300">
-              iOS Shortcuts → Automation → <strong>When Wake-Up Alarm is Stopped</strong> → Action:{' '}
-              <strong>Open URLs</strong>:
+          <div
+            className="rounded-xl border p-3.5 text-xs space-y-1.5"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--surface-inset)',
+            }}
+          >
+            <div className="font-semibold" style={{ color: 'var(--sage)' }}>
+              Morning Wake-Up Check-in
+            </div>
+            <p style={{ color: 'var(--text-muted)' }}>
+              Shortcuts → Automation → Wake-Up Alarm Stopped → Open URLs:
             </p>
-            <code className="block truncate rounded-lg bg-black/50 p-2 text-[11px] text-indigo-200">
+            <code
+              className="font-mono-num block truncate rounded-lg p-2 text-[11px]"
+              style={{ backgroundColor: 'var(--surface-2)', color: 'var(--text-main)' }}
+            >
               {origin}/checkin?period=morning
             </code>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5 text-xs space-y-1.5">
-            <div className="font-semibold text-amber-300">Recipe 2: Distracting App Pause</div>
-            <p className="text-slate-300">
-              iOS Shortcuts → Automation → <strong>When TikTok / Instagram / YouTube is Opened</strong>{' '}
-              → <strong>Open URLs</strong>:
+          <div
+            className="rounded-xl border p-3.5 text-xs space-y-1.5"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--surface-inset)',
+            }}
+          >
+            <div className="font-semibold" style={{ color: 'var(--spark)' }}>
+              Distracting App Pause
+            </div>
+            <p style={{ color: 'var(--text-muted)' }}>
+              Shortcuts → Automation → App Opened → Open URLs:
             </p>
-            <code className="block truncate rounded-lg bg-black/50 p-2 text-[11px] text-indigo-200">
+            <code
+              className="font-mono-num block truncate rounded-lg p-2 text-[11px]"
+              style={{ backgroundColor: 'var(--surface-2)', color: 'var(--text-main)' }}
+            >
               {origin}/nudge?reason=distraction&app=iPhone
             </code>
           </div>
         </div>
       </section>
 
-      {/* Scriptable Home Screen / Lock Screen Widget */}
-      <section className="glass-card rounded-3xl p-5 space-y-3">
+      {/* Scriptable Widget */}
+      <section className="surface-card rounded-2xl p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-white">
-              iPhone Home / Lock Screen Widget (via Scriptable)
+            <h2
+              className="font-display text-lg font-medium"
+              style={{ color: 'var(--text-main)' }}
+            >
+              Scriptable iOS Home Screen Widget
             </h2>
-            <p className="text-xs text-slate-400">
-              Copy this script into the free Scriptable iOS app to pin live Grounded habits right on your Home Screen.
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              Paste into the free Scriptable iOS app for a live Slate & Sage widget.
             </p>
           </div>
           <button
             onClick={() => copyText('scriptable', scriptableCode)}
-            className="tactile-btn inline-flex items-center gap-1.5 rounded-xl bg-indigo-500/85 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-400"
+            className="tactile-btn inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+            style={{ backgroundColor: 'var(--blue)', color: 'var(--sage-ink)' }}
           >
             {copiedKey === 'scriptable' ? (
               <>
-                <Check className="h-3.5 w-3.5" /> Copied!
+                <Check className="h-3.5 w-3.5" /> Copied
               </>
             ) : (
               <>
@@ -342,7 +437,14 @@ export default function IntegrationsPage() {
           </button>
         </div>
 
-        <pre className="max-h-56 overflow-auto rounded-2xl border border-white/10 bg-black/50 p-3 text-[11px] text-slate-200">
+        <pre
+          className="font-mono-num max-h-56 overflow-auto rounded-xl border p-3 text-[11px]"
+          style={{
+            borderColor: 'var(--border-subtle)',
+            backgroundColor: 'var(--surface-inset)',
+            color: 'var(--text-main)',
+          }}
+        >
           {scriptableCode}
         </pre>
       </section>

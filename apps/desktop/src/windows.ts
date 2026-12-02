@@ -115,7 +115,7 @@ export class WindowManager {
     const win = new BrowserWindow({
       width: 1120,
       height: 760,
-      backgroundColor: '#070b14',
+      backgroundColor: '#14181c',
       autoHideMenuBar: true,
       icon: this.getIconPath(),
       webPreferences: {

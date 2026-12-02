@@ -5,7 +5,7 @@ export interface ThemeSpec {
   name: string;
   description: string;
   unlockLevel: number;
-  previewGradient: string;
+  previewSwatches: [string, string, string];
   accentHex: string;
 }
 
@@ -19,51 +19,51 @@ export interface SoundPackSpec {
 export const THEMES: ThemeSpec[] = [
   {
     id: 'calm-glass',
-    name: 'Calm Glassmorphic Dark',
-    description: 'Frosted obsidian glass with soothing indigo & teal glow.',
+    name: 'Slate & Sage',
+    description: 'Low-glare charcoal slate, botanical sage, dusty blue, and terracotta spark.',
     unlockLevel: 1,
-    previewGradient: 'linear-gradient(135deg, #0b1020 0%, #1a2442 50%, #0e3a4a 100%)',
-    accentHex: '#6366f1',
+    previewSwatches: ['#14181c', '#7ea88e', '#d98a54'],
+    accentHex: '#7ea88e',
   },
   {
     id: 'aurora-mist',
-    name: 'Aurora Mist',
-    description: 'Northern emerald and soft cyan shimmer for fresh focus.',
+    name: 'Nordic Mist',
+    description: 'Muted fjord blue-slate with soft eucalyptus and warm ochre cues.',
     unlockLevel: 2,
-    previewGradient: 'linear-gradient(135deg, #071618 0%, #0f2e34 55%, #164e4b 100%)',
-    accentHex: '#2dd4bf',
+    previewSwatches: ['#141b22', '#84afa2', '#8aa8c2'],
+    accentHex: '#84afa2',
   },
   {
     id: 'warm-ember',
-    name: 'Warm Ember',
-    description: 'Low-blue-light amber and dusk tones for evening wind-downs.',
+    name: 'Warm Linen',
+    description: 'Calm daylight paper neutral with sage ink and muted terracotta.',
     unlockLevel: 3,
-    previewGradient: 'linear-gradient(135deg, #160e0b 0%, #2b1812 55%, #4a2315 100%)',
-    accentHex: '#f59e0b',
+    previewSwatches: ['#f3eee5', '#4b785c', '#c2673a'],
+    accentHex: '#4b785c',
   },
   {
     id: 'midnight-forest',
-    name: 'Midnight Forest',
-    description: 'Deep pine moss and sage glass for calm grounding.',
+    name: 'Moss & Cedar',
+    description: 'Quiet pine-slate neutral paired with muted moss and warm cedar.',
     unlockLevel: 4,
-    previewGradient: 'linear-gradient(135deg, #09130e 0%, #12261c 55%, #1c3b2b 100%)',
-    accentHex: '#4ade80',
+    previewSwatches: ['#141915', '#84a67b', '#cc925e'],
+    accentHex: '#84a67b',
   },
   {
     id: 'deep-ocean',
-    name: 'Deep Ocean',
-    description: 'Abyssal sapphire with bioluminescent sky highlights.',
+    name: 'Harbor Blue',
+    description: 'Softened coastal slate with sea-sage and muted amber.',
     unlockLevel: 5,
-    previewGradient: 'linear-gradient(135deg, #060d1f 0%, #0c1f45 55%, #10396e 100%)',
-    accentHex: '#38bdf8',
+    previewSwatches: ['#131a21', '#7b9db8', '#d4975c'],
+    accentHex: '#7b9db8',
   },
   {
     id: 'starlight-mono',
-    name: 'Starlight Mono',
-    description: 'Crisp high-contrast silver and velvet slate for zero visual noise.',
+    name: 'Warm Stone',
+    description: 'Architectural putty and warm bone neutrals for minimal stimulation.',
     unlockLevel: 6,
-    previewGradient: 'linear-gradient(135deg, #0a0a0d 0%, #1c1c24 55%, #2e2e3a 100%)',
-    accentHex: '#e2e8f0',
+    previewSwatches: ['#171615', '#b6afa3', '#c87c54'],
+    accentHex: '#b6afa3',
   },
 ];
 

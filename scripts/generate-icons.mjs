@@ -94,33 +94,23 @@ function drawGroundedIcon(size, transparentCorners = true) {
         else if (outDist > -0.7) alpha = clamp((0.7 - outDist) * 180);
       }
 
-      // Deep glassmorphic dark backdrop gradient
-      let r = 10 + nx * 16 + (1 - ny) * 10;
-      let g = 14 + nx * 14 + ny * 12;
-      let b = 28 + nx * 28 + (1 - ny) * 20;
+      // Warm matte charcoal-slate backdrop
+      let r = 20 + nx * 6;
+      let g = 24 + nx * 6 + ny * 4;
+      let b = 28 + nx * 6 + (1 - ny) * 4;
 
-      // Subtle indigo/teal radial glow
-      const glowDist = Math.hypot(nx - 0.5, ny - 0.48);
-      const glow = Math.max(0, 1 - glowDist * 1.9);
-      r += glow * 32;
-      g += glow * 58;
-      b += glow * 92;
-
-      // Outer luminous ring
+      // Quiet sage outer ring
       const ringDist = Math.abs(Math.hypot(x + 0.5 - cx, y + 0.5 - cy) - size * 0.31);
-      const ringThick = size * 0.045;
+      const ringThick = size * 0.042;
       if (ringDist < ringThick) {
         const k = Math.max(0, 1 - ringDist / ringThick);
         const mix = Math.min(1, k * 1.25);
-        const tr = 99 + nx * 30;
-        const tg = 165 + ny * 55;
-        const tb = 241;
-        r = r * (1 - mix) + tr * mix;
-        g = g * (1 - mix) + tg * mix;
-        b = b * (1 - mix) + tb * mix;
+        r = r * (1 - mix) + 126 * mix;
+        g = g * (1 - mix) + 168 * mix;
+        b = b * (1 - mix) + 142 * mix;
       }
 
-      // Inner grounded check / anchor mark
+      // Warm linen inner check mark
       const d1 = distToSegment(
         x + 0.5,
         y + 0.5,
@@ -142,9 +132,9 @@ function drawGroundedIcon(size, transparentCorners = true) {
       if (dCheck < checkThick) {
         const k = Math.max(0, 1 - dCheck / checkThick);
         const mix = Math.min(1, k * 1.4);
-        r = r * (1 - mix) + 186 * mix;
-        g = g * (1 - mix) + 245 * mix;
-        b = b * (1 - mix) + 235 * mix;
+        r = r * (1 - mix) + 237 * mix;
+        g = g * (1 - mix) + 233 * mix;
+        b = b * (1 - mix) + 224 * mix;
       }
 
       rgba[idx] = clamp(r);

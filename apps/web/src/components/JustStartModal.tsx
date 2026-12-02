@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Check, Pause, Play, RotateCcw, Sparkles, X } from 'lucide-react';
+import { Check, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { playSoundCue } from '@/lib/sound';
 import { useGrounded } from '@/lib/store';
 
@@ -37,63 +37,96 @@ export function JustStartModal() {
   const pct = Math.round((elapsed / 120) * 100);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md">
-      <div className="glass-hud relative w-full max-w-md rounded-3xl p-6 text-center">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
+      <div className="surface-hud relative w-full max-w-md rounded-2xl p-6 text-center">
         <button
           onClick={() => setJustStartHabit(null)}
-          className="tactile-btn absolute right-4 top-4 rounded-full p-2 text-slate-400 hover:bg-white/10 hover:text-white"
+          className="tactile-btn absolute right-4 top-4 rounded-lg p-1.5"
+          style={{ color: 'var(--text-muted)' }}
           aria-label="Close timer"
         >
-          <X className="h-5 w-5" />
+          <X className="h-4 w-4" />
         </button>
 
-        <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-indigo-500/20 px-3 py-1 text-xs font-medium text-indigo-300">
-          <Sparkles className="h-3.5 w-3.5" />
-          2-Minute Just Start Helper
+        <div
+          className="font-mono-num text-[11px] font-medium uppercase tracking-widest"
+          style={{ color: 'var(--blue)' }}
+        >
+          2-Minute Just Start
         </div>
 
-        <h2 className="mt-2 text-xl font-semibold text-white">{justStartHabit.title}</h2>
-        <p className="mt-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-200">
-          Tiny first step: <span className="font-medium text-teal-300">{justStartHabit.tinyFirstStep}</span>
+        <h2
+          className="font-display mt-2 text-2xl font-medium"
+          style={{ color: 'var(--text-main)' }}
+        >
+          {justStartHabit.title}
+        </h2>
+
+        <p
+          className="mt-3 rounded-xl border px-4 py-2.5 text-sm"
+          style={{
+            borderColor: 'var(--border-subtle)',
+            backgroundColor: 'var(--surface-inset)',
+            color: 'var(--text-muted)',
+          }}
+        >
+          First step:{' '}
+          <span className="font-medium" style={{ color: 'var(--text-main)' }}>
+            {justStartHabit.tinyFirstStep}
+          </span>
         </p>
 
         <div className="relative mx-auto my-6 flex h-44 w-44 items-center justify-center">
-          <div className="animate-breathe absolute inset-0 rounded-full border-2 border-indigo-400/40 bg-indigo-500/10" />
+          <div
+            className="animate-breathe absolute inset-2 rounded-full border"
+            style={{
+              borderColor: 'var(--sage)',
+              backgroundColor: 'var(--sage-soft)',
+            }}
+          />
           <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 120 120">
             <circle
               cx="60"
               cy="60"
               r="52"
               fill="none"
-              stroke="rgba(255,255,255,0.08)"
-              strokeWidth="6"
+              stroke="var(--border-subtle)"
+              strokeWidth="4"
             />
             <circle
               cx="60"
               cy="60"
               r="52"
               fill="none"
-              stroke="var(--accent-2)"
-              strokeWidth="6"
+              stroke="var(--sage)"
+              strokeWidth="4"
               strokeLinecap="round"
               strokeDasharray={326.7}
               strokeDashoffset={326.7 - (326.7 * pct) / 100}
             />
           </svg>
           <div className="relative z-10">
-            <div className="font-mono text-4xl font-bold tracking-tight text-white">
+            <div
+              className="font-mono-num text-4xl font-semibold"
+              style={{ color: 'var(--text-main)' }}
+            >
               {mins}:{secs}
             </div>
-            <div className="mt-1 text-xs text-slate-400">
-              {secondsLeft === 0 ? 'You broke inertia!' : 'Only 2 minutes required'}
+            <div className="mt-1 text-xs" style={{ color: 'var(--text-muted)' }}>
+              {secondsLeft === 0 ? 'Inertia broken.' : 'Just two minutes'}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-3">
+        <div className="flex items-center justify-center gap-2.5">
           <button
             onClick={() => setRunning((r) => !r)}
-            className="tactile-btn flex items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/15"
+            className="tactile-btn flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium"
+            style={{
+              borderColor: 'var(--border-strong)',
+              backgroundColor: 'var(--surface-2)',
+              color: 'var(--text-main)',
+            }}
           >
             {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             {running ? 'Pause' : 'Resume'}
@@ -103,7 +136,12 @@ export function JustStartModal() {
               setSecondsLeft(120);
               setRunning(true);
             }}
-            className="tactile-btn rounded-xl border border-white/15 bg-white/5 p-2.5 text-slate-300 hover:bg-white/10"
+            className="tactile-btn rounded-xl border p-2"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--surface-inset)',
+              color: 'var(--text-muted)',
+            }}
             aria-label="Reset timer"
           >
             <RotateCcw className="h-4 w-4" />
@@ -115,10 +153,14 @@ export function JustStartModal() {
             logHabit(justStartHabit.id, 'minimum', 'Completed via 2-min Just Start');
             setJustStartHabit(null);
           }}
-          className="tactile-btn mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-teal-500/90 px-4 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-teal-500/20 hover:bg-teal-400"
+          className="tactile-btn mt-5 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold"
+          style={{
+            backgroundColor: 'var(--spark)',
+            color: 'var(--spark-ink)',
+          }}
         >
           <Check className="h-4 w-4" />
-          I started! Log Minimum Win
+          I started — Log Minimum Win
         </button>
       </div>
     </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Check, Lock, Sparkles, Volume2 } from 'lucide-react';
+import { Check, Lock, Volume2 } from 'lucide-react';
 import {
   isSoundPackUnlocked,
   isThemeUnlocked,
@@ -15,41 +15,59 @@ export default function ThemesAndRewardsPage() {
   const { state, levelInfo, setTheme, setSoundPack } = useGrounded();
 
   return (
-    <div className="space-y-6">
-      {/* XP & Level Progress */}
-      <section className="glass-card rounded-3xl p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-300">
-              <Sparkles className="h-4 w-4" />
-              Dopamine & Novelty Studio
-            </div>
-            <h1 className="mt-1 text-2xl font-bold text-white">
-              Level {levelInfo.level} — {levelInfo.title}
-            </h1>
-            <p className="text-xs text-slate-400">
-              {state.progress.xp} total XP • Earn XP from any Minimum, Standard, or Bonus win to unlock fresh HUD themes & sounds.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-black/25 px-4 py-2 text-right">
-            <div className="text-xs text-slate-400">Next Level</div>
-            <div className="text-sm font-semibold text-teal-300">
-              {levelInfo.currentLevelXp} / {levelInfo.nextLevelXp} XP
-            </div>
-          </div>
-        </div>
-        <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+    <div className="space-y-8">
+      {/* Editorial Level Header */}
+      <section
+        className="flex flex-col justify-between gap-4 border-b pb-5 sm:flex-row sm:items-end"
+        style={{ borderColor: 'var(--border-subtle)' }}
+      >
+        <div>
           <div
-            className="h-full rounded-full bg-gradient-to-r from-indigo-400 via-teal-300 to-amber-300 transition-all duration-300"
-            style={{ width: `${levelInfo.progressPct}%` }}
-          />
+            className="font-mono-num text-[11px] uppercase tracking-widest"
+            style={{ color: 'var(--blue)' }}
+          >
+            Novelty & Rewards
+          </div>
+          <h1
+            className="font-display mt-1 text-3xl font-medium"
+            style={{ color: 'var(--text-main)' }}
+          >
+            Level {levelInfo.level} — {levelInfo.title}
+          </h1>
+          <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
+            Steady momentum unlocks calm palettes and tactile sound cues without clutter.
+          </p>
+        </div>
+
+        <div className="w-full sm:w-56">
+          <div className="font-mono-num flex justify-between text-xs">
+            <span style={{ color: 'var(--text-muted)' }}>{state.progress.xp} XP</span>
+            <span style={{ color: 'var(--sage)' }}>
+              {levelInfo.currentLevelXp} / {levelInfo.nextLevelXp}
+            </span>
+          </div>
+          <div
+            className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full"
+            style={{ backgroundColor: 'var(--surface-2)' }}
+          >
+            <div
+              className="h-full rounded-full transition-all duration-300"
+              style={{
+                width: `${levelInfo.progressPct}%`,
+                backgroundColor: 'var(--sage)',
+              }}
+            />
+          </div>
         </div>
       </section>
 
-      {/* HUD & App Color Themes */}
+      {/* Calm Palettes */}
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
-          Unlockable HUD & App Themes
+        <h2
+          className="font-mono-num text-xs font-medium uppercase tracking-widest"
+          style={{ color: 'var(--text-soft)' }}
+        >
+          Focus Palettes
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {THEMES.map((theme) => {
@@ -60,26 +78,53 @@ export default function ThemesAndRewardsPage() {
                 key={theme.id}
                 disabled={!unlocked}
                 onClick={() => unlocked && setTheme(theme.id)}
-                className={`tactile-btn glass-card flex items-center justify-between gap-3 rounded-3xl p-4 text-left ${
-                  active ? 'ring-2 ring-teal-400' : ''
-                } ${!unlocked ? 'cursor-not-allowed opacity-60' : 'hover:bg-white/10'}`}
+                className={`tactile-btn surface-card flex items-center justify-between gap-3 rounded-2xl p-4 text-left ${
+                  !unlocked ? 'cursor-not-allowed opacity-55' : ''
+                }`}
+                style={{
+                  borderColor: active ? 'var(--sage)' : 'var(--border-subtle)',
+                }}
               >
-                <div className="flex items-center gap-3">
-                  <div
-                    className="h-12 w-12 shrink-0 rounded-2xl border border-white/20"
-                    style={{ background: theme.previewGradient }}
-                  />
+                <div className="flex items-center gap-3.5">
+                  <div className="flex shrink-0 -space-x-1.5">
+                    {theme.previewSwatches.map((hex, idx) => (
+                      <span
+                        key={idx}
+                        className="h-8 w-8 rounded-full border"
+                        style={{
+                          backgroundColor: hex,
+                          borderColor: 'var(--border-strong)',
+                        }}
+                      />
+                    ))}
+                  </div>
                   <div>
-                    <div className="text-sm font-semibold text-white">{theme.name}</div>
-                    <div className="text-xs text-slate-300">{theme.description}</div>
+                    <div
+                      className="text-sm font-semibold"
+                      style={{ color: 'var(--text-main)' }}
+                    >
+                      {theme.name}
+                    </div>
+                    <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                      {theme.description}
+                    </div>
                   </div>
                 </div>
                 {active ? (
-                  <span className="rounded-full bg-teal-500/20 p-1.5 text-teal-300">
+                  <span
+                    className="rounded-lg p-1.5"
+                    style={{ backgroundColor: 'var(--sage-soft)', color: 'var(--sage)' }}
+                  >
                     <Check className="h-4 w-4" />
                   </span>
                 ) : !unlocked ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-slate-300">
+                  <span
+                    className="font-mono-num inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px]"
+                    style={{
+                      backgroundColor: 'var(--surface-inset)',
+                      color: 'var(--text-muted)',
+                    }}
+                  >
                     <Lock className="h-3 w-3" /> Lvl {theme.unlockLevel}
                   </span>
                 ) : null}
@@ -91,7 +136,10 @@ export default function ThemesAndRewardsPage() {
 
       {/* Tactile Sound Packs */}
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+        <h2
+          className="font-mono-num text-xs font-medium uppercase tracking-widest"
+          style={{ color: 'var(--text-soft)' }}
+        >
           Synthesized Sound Packs
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -101,18 +149,33 @@ export default function ThemesAndRewardsPage() {
             return (
               <div
                 key={pack.id}
-                className={`glass-card flex items-center justify-between gap-3 rounded-3xl p-4 ${
-                  active ? 'ring-2 ring-indigo-400' : ''
-                } ${!unlocked ? 'opacity-60' : ''}`}
+                className={`surface-card flex items-center justify-between gap-3 rounded-2xl p-4 ${
+                  !unlocked ? 'opacity-55' : ''
+                }`}
+                style={{
+                  borderColor: active ? 'var(--blue)' : 'var(--border-subtle)',
+                }}
               >
                 <div>
-                  <div className="text-sm font-semibold text-white">{pack.name}</div>
-                  <div className="text-xs text-slate-300">{pack.description}</div>
+                  <div
+                    className="text-sm font-semibold"
+                    style={{ color: 'var(--text-main)' }}
+                  >
+                    {pack.name}
+                  </div>
+                  <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    {pack.description}
+                  </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <button
                     onClick={() => playSoundCue(pack.id, 'standard')}
-                    className="tactile-btn rounded-xl border border-white/15 bg-white/5 p-2 text-slate-200 hover:bg-white/15"
+                    className="tactile-btn rounded-lg border p-2"
+                    style={{
+                      borderColor: 'var(--border-subtle)',
+                      backgroundColor: 'var(--surface-inset)',
+                      color: 'var(--text-main)',
+                    }}
                     title="Preview sound"
                   >
                     <Volume2 className="h-4 w-4" />
@@ -120,16 +183,22 @@ export default function ThemesAndRewardsPage() {
                   {unlocked ? (
                     <button
                       onClick={() => setSoundPack(pack.id)}
-                      className={`tactile-btn rounded-xl px-3 py-1.5 text-xs font-semibold ${
-                        active
-                          ? 'bg-indigo-500 text-white'
-                          : 'bg-white/10 text-slate-200 hover:bg-white/20'
-                      }`}
+                      className="tactile-btn rounded-lg px-3 py-1.5 text-xs font-semibold"
+                      style={{
+                        backgroundColor: active ? 'var(--blue)' : 'var(--surface-2)',
+                        color: active ? 'var(--sage-ink)' : 'var(--text-main)',
+                      }}
                     >
                       {active ? 'Active' : 'Use'}
                     </button>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-slate-300">
+                    <span
+                      className="font-mono-num inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px]"
+                      style={{
+                        backgroundColor: 'var(--surface-inset)',
+                        color: 'var(--text-muted)',
+                      }}
+                    >
                       <Lock className="h-3 w-3" /> Lvl {pack.unlockLevel}
                     </span>
                   )}
