@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="calm-glass"] {
+  --bg-canvas: #070b14;
+  --bg-radial-1: rgba(99, 102, 241, 0.18);
+  --bg-radial-2: rgba(45, 212, 191, 0.12);
+  --glass-bg: rgba(15, 23, 42, 0.68);
+  --glass-bg-strong: rgba(13, 19, 36, 0.86);
+  --glass-border: rgba(148, 163, 184, 0.18);
+  --accent: #6366f1;
+  --accent-soft: rgba(99, 102, 241, 0.16);
+  --accent-2: #2dd4bf;
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+}
+
+[data-theme="aurora-mist"] {
+  --bg-canvas: #061315;
+  --bg-radial-1: rgba(45, 212, 191, 0.2);
+  --bg-radial-2: rgba(56, 189, 248, 0.14);
+  --glass-bg: rgba(10, 29, 34, 0.7);
+  --glass-bg-strong: rgba(8, 24, 28, 0.88);
+  --glass-border: rgba(94, 234, 212, 0.2);
+  --accent: #2dd4bf;
+  --accent-soft: rgba(45, 212, 191, 0.16);
+  --accent-2: #38bdf8;
+  --text-main: #ecfeff;
+  --text-muted: #99c2c6;
+}
+
+[data-theme="warm-ember"] {
+  --bg-canvas: #130b08;
+  --bg-radial-1: rgba(245, 158, 11, 0.18);
+  --bg-radial-2: rgba(244, 114, 182, 0.1);
+  --glass-bg: rgba(34, 20, 15, 0.72);
+  --glass-bg-strong: rgba(28, 16, 12, 0.88);
+  --glass-border: rgba(251, 191, 36, 0.2);
+  --accent: #f59e0b;
+  --accent-soft: rgba(245, 158, 11, 0.16);
+  --accent-2: #fb923c;
+  --text-main: #fef3c7;
+  --text-muted: #c7a994;
+}
+
+[data-theme="midnight-forest"] {
+  --bg-canvas: #07110c;
+  --bg-radial-1: rgba(74, 222, 128, 0.16);
+  --bg-radial-2: rgba(45, 212, 191, 0.12);
+  --glass-bg: rgba(12, 28, 20, 0.72);
+  --glass-bg-strong: rgba(9, 23, 16, 0.88);
+  --glass-border: rgba(134, 239, 172, 0.18);
+  --accent: #4ade80;
+  --accent-soft: rgba(74, 222, 128, 0.16);
+  --accent-2: #2dd4bf;
+  --text-main: #ecfdf5;
+  --text-muted: #98b8a6;
+}
+
+[data-theme="deep-ocean"] {
+  --bg-canvas: #050b1a;
+  --bg-radial-1: rgba(56, 189, 248, 0.2);
+  --bg-radial-2: rgba(99, 102, 241, 0.16);
+  --glass-bg: rgba(10, 22, 48, 0.72);
+  --glass-bg-strong: rgba(8, 17, 38, 0.88);
+  --glass-border: rgba(125, 211, 252, 0.2);
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --accent-2: #818cf8;
+  --text-main: #f0f9ff;
+  --text-muted: #93b4d4;
+}
+
+[data-theme="starlight-mono"] {
+  --bg-canvas: #09090b;
+  --bg-radial-1: rgba(226, 232, 240, 0.1);
+  --bg-radial-2: rgba(148, 163, 184, 0.08);
+  --glass-bg: rgba(24, 24, 29, 0.76);
+  --glass-bg-strong: rgba(18, 18, 22, 0.92);
+  --glass-border: rgba(226, 232, 240, 0.18);
+  --accent: #e2e8f0;
+  --accent-soft: rgba(226, 232, 240, 0.14);
+  --accent-2: #94a3b8;
+  --text-main: #fafafa;
+  --text-muted: #a1a1aa;
+}
+
+html,
+body {
+  min-height: 100%;
+  color: var(--text-main);
+  background-color: var(--bg-canvas);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.grounded-backdrop {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(circle at 15% 10%, var(--bg-radial-1), transparent 45%),
+    radial-gradient(circle at 85% 85%, var(--bg-radial-2), transparent 50%);
+}
+
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 12px 36px -12px rgba(0, 0, 0, 0.55);
+}
+
+.glass-hud {
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.7);
+}
+
+.tactile-btn {
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+
+.tactile-btn:active {
+  transform: scale(0.95);
+}
+
+.drag-region {
+  -webkit-app-region: drag;
+}
+
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+@keyframes breathe {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+.animate-breathe {
+  animation: breathe 4.5s ease-in-out infinite;
+}
+
+@keyframes burstFly {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--tx), var(--ty)) scale(0.2);
+    opacity: 0;
+  }
+}
+
+.particle-dot {
+  animation: burstFly 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

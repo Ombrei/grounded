@@ -1,0 +1,24 @@
+{
+  "name": "grounded",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Grounded — ADHD-first habit tracker for iOS PWA + Windows Desktop HUD",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n web,desktop -c cyan,magenta \"npm run dev:web\" \"npm run dev:desktop\"",
+    "dev:web": "npm run dev -w apps/web",
+    "dev:desktop": "npm run build -w packages/shared && npm run build -w apps/desktop && wait-on http://localhost:3000 && npm run start -w apps/desktop",
+    "build": "npm run build -w packages/shared && npm run build -w apps/web && npm run build -w apps/desktop",
+    "typecheck": "npm run typecheck -w packages/shared && npm run typecheck -w apps/web && npm run typecheck -w apps/desktop",
+    "test": "npm test -w packages/shared",
+    "generate:icons": "node scripts/generate-icons.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2",
+    "wait-on": "^8.0.3"
+  }
+}
