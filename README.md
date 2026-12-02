@@ -1,28 +1,96 @@
 # Grounded
 
-**Grounded** is an ADHD-first habit tracker built to beat *"out of sight, out of mind"* across both **Windows PC** and **iPhone (iOS PWA + Apple Shortcuts + Scriptable)**.
-
-## Key ADHD-Supporting Features
-- **Right Now Focus View**: Groups habits into Morning, Work, Evening, and Anytime buckets so you never stare at an overwhelming wall of tasks.
-- **Scaled Completion & Low-Battery Mode**: Every habit has a tiny **Minimum**, **Standard**, and **Bonus** tier. Flip on Low-Battery Mode to collapse everything to tiny 1-minute wins.
-- **Anti-Shame Momentum & Grace Shields**: Uses a 14-day rolling consistency score + banked Grace Shields instead of streaks that reset to zero after one missed day.
-- **2-Minute "Just Start" Helper**: One-tap countdown timer with a tiny first-step prompt to break task paralysis.
-- **Quick Brain Dump / Parking Lot**: Capture distracting thoughts straight from the floating Windows HUD or main cockpit.
-- **Dopamine & Novelty Studio**: Tactile micro-animations, Web Audio API synthesized sound packs, and XP levels that unlock fresh HUD & app color themes.
-- **Windows Desktop Integration (`apps/desktop`)**:
-  - Always-on-top translucent floating HUD (`/hud`) + Windows System Tray
-  - Morning/Evening Check-in popup (`/checkin`) on PC wake/unlock
-  - Smart active-window & idle-return awareness (`/nudge`) with 25-minute cooldown and automatic pause during fullscreen apps/video calls
-- **iOS Integration (`apps/web`)**:
-  - Installable Home Screen PWA with Web Push & Home Screen badge count
-  - Apple Shortcuts recipes & endpoints (`/api/shortcuts/*`)
-  - Scriptable Home/Lock Screen widget feed (`/api/widget`)
+**Grounded** is an ADHD-first personal habit tracker built to defeat *"out of sight, out of mind"* across both **Windows PC** and **iPhone (iOS PWA + Apple Shortcuts + Scriptable)** — without streak shame, glowing cyber clutter, or overwhelming walls of checkboxes.
 
 ---
 
-## 1. Local Quickstart (Zero Cloud Keys Needed)
+## Why Grounded?
 
-Grounded starts immediately in **Local Mode** using `localStorage` + `BroadcastChannel` sync between the main window and the floating Windows HUD:
+Traditional habit trackers fail ADHD brains for three predictable reasons:
+1. **Out of sight, out of mind** — if you have to remember to open an app, the habit doesn't happen.
+2. **Task paralysis & overwhelm** — staring at 15 unorganized checkboxes shuts down executive function.
+3. **Streak shame** — missing one day resets a 12-day streak to zero, triggering an all-or-nothing quit spiral.
+
+Grounded replaces rigid streaks with gentle visibility, scaled low-energy wins, and compassionate momentum.
+
+---
+
+## Core Functionalities
+
+### 1. ADHD Focus & Initiation Mechanics
+- **"Right Now" Time-Windowed Queue**: Automatically filters habits into **Morning** (`05:00–11:59`), **Work** (`12:00–17:59`), **Evening** (`18:00+`), and **Anytime** buckets. Only what belongs to the current window is visible by default; upcoming habits stay tucked in a collapsed *"Later today"* drawer.
+- **Asymmetric "Up Next" Hierarchy**: Highlights a single **Up Next** hero habit with a terracotta initiation rail so your eyes land on one clear starting point, while remaining habits sit in a quiet hairline list.
+- **Scaled Completion + Low-Battery Mode**: Every habit defines three tiers (**Minimum**, **Standard**, **Bonus**). Flipping on **Low-Battery Mode** collapses every card to its tiny Minimum version (e.g., *"3 sips of water"* or *"2 min stretch"*) so low-energy days still count as real wins.
+- **2-Minute "Just Start" Helper**: One-tap breathing countdown modal (`120s`) displaying the habit's **Tiny First Step** to break task paralysis.
+- **Quick Brain Dump / Parking Lot**: Instant thought-capture box built into both the main cockpit and the floating Windows HUD so fleeting thoughts don't derail your focus.
+
+### 2. Anti-Shame Momentum & Flexible Scheduling
+- **14-Day Rolling Momentum + Grace Shields**: Measures rolling consistency (`Minimum = 0.8×`, `Standard = 1.0×`, `Bonus = 1.15×`) and banks **Grace Shields** every 4 wins to absorb occasional missed days without zeroing out progress.
+- **Flexible Schedule Types**:
+  - `daily` — every day
+  - `weekdays` — specific days of the week (e.g., Mon–Fri)
+  - `weekly_quota` — flexible *"X times per week"* (e.g., 3×/week whenever energy allows)
+  - `interval` — every *N* days since last completion
+- **Avoid & Replace Habits**: Track unwanted habits (`kind: 'avoid'`) alongside a concrete **Healthy Replacement Action**, with compassionate reflection logging (`Slipped +5 XP`) instead of punishment.
+
+### 3. Calm Design & Dopamine Novelty Studio
+- **Slate & Sage Aesthetic**: Low-glare warm charcoal (`#14181c`) with subtle paper grain, botanical sage (`#7ea88e`), dusty blue (`#7d9db8`), warm sand (`#d4c5ae`), and terracotta (`#d98a54`) reserved solely for primary initiation cues.
+- **Bundled Self-Hosted Typography**: `Fraunces` (editorial display), `Plus Jakarta Sans` (calm UI copy), and `JetBrains Mono` (tabular numerals for momentum %, XP, and timers) bundled offline via `@fontsource`.
+- **XP Levels & Unlockables**: Every check-in awards XP toward unlockable calm palettes (**Slate & Sage**, **Nordic Mist**, **Warm Linen** daylight paper, **Moss & Cedar**, **Harbor Blue**, **Warm Stone**) and Web Audio API synthesized sound packs (**Soft Chimes**, **Lo-Fi Mechanical**, **Warm Marimba**, **Zen Singing Bowl**, **Silent Mode**).
+
+### 4. Windows PC Desktop Integration (`apps/desktop`)
+- **Floating Translucent HUD (`/hud`)**: Always-on-top (or desktop-pinned), draggable, collapsible mini window with 1-click completion, 2-min Just Start, Low-Battery toggle, and 1-line Brain Dump.
+- **System Tray & Auto-Start**: Lives quietly in the Windows notification tray with quick actions and optional *Start with Windows* toggle.
+- **Morning & Evening Check-In Popups (`/checkin`)**: Automatically surfaces on screen unlock or wake once per morning/evening window to calibrate your energy level.
+- **Respectful Active-Window & Idle-Return Awareness (`/nudge`)**:
+  - Lightweight Win32 foreground-window sampler (persistent PowerShell P/Invoke — zero native C++ build tools required).
+  - Non-focus-stealing bottom-right slide-in nudge (`showInactive()`) when drifting into configured distracting sites/apps or returning from extended idle.
+  - Enforces a configurable cooldown (`25 min` default) and automatically pauses during fullscreen apps/games and video calls (`Zoom`, `Teams`, `Google Meet`, `Webex`).
+
+### 5. iPhone Integration (`apps/web`)
+- **Installable iOS Home Screen PWA**: Includes `manifest.json`, Service Worker (`sw.js`), Web Push notifications, and Home Screen app badge count (`navigator.setAppBadge`).
+- **Apple Shortcuts Hooks**: Ready-to-use endpoints and automation recipes in `/integrations` (triggering Morning Check-in when your alarm stops, or Drift Nudge when opening distracting apps).
+- **Scriptable Home/Lock Screen Widget**: Built-in Scriptable JS generator in `/integrations` wired to `/api/widget` for a live Slate & Sage widget without needing a Mac or paid Apple Developer account.
+
+### 6. Dual-Mode Storage (Instant Local + Optional Cloud Sync)
+- **Local Mode (Zero Config)**: Works immediately out of the box using `localStorage` + `BroadcastChannel` for instant sync across browser tabs and the Electron HUD.
+- **Cloud Mode (Supabase + Vercel)**: Add `.env.local` keys to activate Supabase Postgres + Realtime sync across PC & iOS and scheduled Web Push via Vercel Cron.
+
+---
+
+## Monorepo Structure
+
+```text
+grounded/
+├── packages/shared/          # Domain types, schedules, anti-shame momentum, rewards, unit tests
+├── apps/web/                 # Next.js 15 App Router PWA, UI pages, & Shortcuts/Widget/Push APIs
+├── apps/desktop/             # Electron Windows HUD, System Tray, & Win32 awareness monitor
+├── supabase/migrations/      # Postgres schema + RLS policies + Realtime setup
+└── scripts/                  # Zero-dependency PNG icon generator
+```
+
+---
+
+## API Reference (`apps/web/src/app/api`)
+
+All personal automation endpoints accept `?token=<GROUNDED_API_TOKEN>` or `Authorization: Bearer <GROUNDED_API_TOKEN>` when `GROUNDED_API_TOKEN` is set.
+
+| Endpoint | Method | Purpose |
+| :--- | :--- | :--- |
+| `/api/health` | `GET` | Server health check & active storage/push mode |
+| `/api/widget` | `GET` | Compact JSON payload for the iOS Scriptable widget |
+| `/api/shortcuts/checkin` | `GET` | Human-readable Right Now briefing + JSON for Apple Shortcuts |
+| `/api/shortcuts/complete` | `POST` | Log a habit completion (`{ habitId, level }`) |
+| `/api/shortcuts/braindump` | `POST` | Append an item to Brain Dump (`{ text }`) |
+| `/api/push/subscribe` | `POST` | Save browser/iOS Web Push subscription |
+| `/api/push/test` | `POST` | Send a test Web Push alert |
+| `/api/cron/nudges` | `GET` | Scheduled Web Push dispatcher (protected by `CRON_SECRET`) |
+
+---
+
+## Quickstart (Local Mode)
+
+No Supabase or API keys are required to run Grounded locally:
 
 ```bash
 npm install
@@ -30,46 +98,45 @@ npm run generate:icons
 npm run dev
 ```
 
-This starts Next.js at `http://localhost:3000` and launches the Electron Windows floating HUD + Tray app.
+> **Windows PowerShell tip**: If your system restricts `.ps1` script execution, use `npm.cmd` (e.g., `npm.cmd install`, `npm.cmd run dev`).
+
+This starts the Next.js app at `http://localhost:3000` and launches the Electron Windows floating HUD + System Tray.
 
 ---
 
-## 2. Pushing to GitHub
+## Cloud Sync & iOS Web Push Setup (Free Supabase + Vercel)
 
-```bash
-git add .
-git commit -m "Initial commit: Grounded ADHD habit tracker"
-git branch -M main
-git remote add origin https://github.com/<your-username>/grounded.git
-git push -u origin main
-```
-
----
-
-## 3. Cloud Sync & iOS Web Push Setup (Free Supabase + Vercel)
-
-1. **Create a free Supabase project** at [supabase.com](https://supabase.com) and run `supabase/migrations/001_initial_schema.sql` in the SQL Editor.
-2. **Generate VAPID keys** for iOS Web Push:
+1. **Supabase**: Create a free project at [supabase.com](https://supabase.com) and run [`supabase/migrations/001_initial_schema.sql`](supabase/migrations/001_initial_schema.sql) in the SQL Editor.
+2. **Generate VAPID keys** for Web Push:
    ```bash
    npx web-push generate-vapid-keys
    ```
-3. **Copy `.env.example` to `apps/web/.env.local`** (and add the same variables in Vercel Project Settings):
+3. **Environment variables**: Copy `.env.example` to `apps/web/.env.local` (and add the same variables in Vercel Project Settings):
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `NEXT_PUBLIC_VAPID_PUBLIC_KEY`
    - `VAPID_PRIVATE_KEY`
    - `VAPID_SUBJECT` (`mailto:you@example.com`)
-   - `GROUNDED_API_TOKEN` (any random secret string)
-   - `CRON_SECRET` (any random secret string)
-4. **Deploy `apps/web` to Vercel** (set Root Directory to `apps/web` or use monorepo settings with build command `cd ../.. && npm run build -w packages/shared && npm run build -w apps/web`).
-5. Point the Windows desktop app to your deployed URL by setting `GROUNDED_WEB_URL=https://your-app.vercel.app` (or updating `webAppUrl` in `%APPDATA%\grounded\grounded-desktop.json`).
+   - `GROUNDED_API_TOKEN`
+   - `CRON_SECRET`
+4. **Deploy to Vercel**: Point Vercel at the repo with Root Directory `apps/web` (or run `cd ../.. && npm run build -w packages/shared && npm run build -w apps/web` as the build command).
+5. **Connect Windows Desktop to Vercel**: Set `GROUNDED_WEB_URL=https://your-app.vercel.app` or update `webAppUrl` in `%APPDATA%\grounded\grounded-desktop.json`.
 
 ---
 
-## 4. iPhone Home Screen PWA, Shortcuts & Scriptable
+## iPhone Setup (PWA, Shortcuts & Scriptable)
 
 1. **Install PWA**: Open your Vercel HTTPS URL in **Safari on iPhone** → tap **Share** → **Add to Home Screen**.
-2. **Enable Push**: Open Grounded from your Home Screen icon → go to **iOS & PC** (`/integrations`) → tap **Enable iOS Push & Test Alert**.
-3. **Apple Shortcuts**: Follow the two copy-ready recipes in `/integrations` to open `/checkin?period=morning` when your alarm stops, and `/nudge?reason=distraction&app=iPhone` when opening distracting apps.
-4. **Scriptable Widget**: Install the free **Scriptable** app on iOS and paste the auto-generated script from `/integrations` to show your live Right Now habits & Momentum % on your Home Screen.
+2. **Enable Push**: Launch Grounded from your Home Screen icon → open **iOS & PC** (`/integrations`) → tap **Enable iOS Push & Test Alert**.
+3. **Apple Shortcuts & Scriptable**: Copy the ready-made Shortcuts automations and auto-generated Scriptable widget code directly from `/integrations`.
+
+---
+
+## Scripts & Testing
+
+```bash
+npm test            # Run @grounded/shared unit tests (node:test)
+npm run typecheck   # Typecheck shared, web, and desktop workspaces
+npm run build       # Build shared, Next.js production bundle, and Electron TypeScript
+```
