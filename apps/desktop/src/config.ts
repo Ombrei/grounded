@@ -39,21 +39,38 @@ function getConfigPath(): string {
   return path.join(app.getPath('userData'), 'grounded-desktop.json');
 }
 
+function loadLocalOverrideUrl(): string | undefined {
+  try {
+    const localFile = path.join(__dirname, '..', 'desktop.config.local.json');
+    if (!fs.existsSync(localFile)) return undefined;
+    const text = fs.readFileSync(localFile, 'utf8').replace(/^\uFEFF/, '');
+    const parsed = JSON.parse(text) as { webAppUrl?: string };
+    return parsed.webAppUrl?.trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function loadDesktopConfig(): DesktopConfig {
+  const localOverrideUrl = loadLocalOverrideUrl();
   try {
     const file = getConfigPath();
-    if (!fs.existsSync(file)) {
-      saveDesktopConfig(DEFAULT_CONFIG);
-      return { ...DEFAULT_CONFIG };
+    let raw: Partial<DesktopConfig> = {};
+    if (fs.existsSync(file)) {
+      const text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+      raw = JSON.parse(text) as Partial<DesktopConfig>;
     }
-    const text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
-    const raw = JSON.parse(text) as Partial<DesktopConfig>;
+    const savedUrl =
+      raw.webAppUrl && raw.webAppUrl !== 'http://localhost:3000'
+        ? raw.webAppUrl
+        : undefined;
     const webAppUrl = (
       process.env.GROUNDED_WEB_URL ||
-      raw.webAppUrl ||
+      localOverrideUrl ||
+      savedUrl ||
       DEFAULT_CONFIG.webAppUrl
     ).replace(/\/+$/, '');
-    return {
+    const merged: DesktopConfig = {
       ...DEFAULT_CONFIG,
       ...raw,
       webAppUrl,
@@ -62,8 +79,17 @@ export function loadDesktopConfig(): DesktopConfig {
           ? raw.distractionRules
           : DEFAULT_DISTRACTION_RULES,
     };
+    saveDesktopConfig(merged);
+    console.log(`[Grounded] Connecting desktop HUD to ${webAppUrl}`);
+    return merged;
   } catch {
-    return { ...DEFAULT_CONFIG };
+    const webAppUrl = (
+      process.env.GROUNDED_WEB_URL ||
+      localOverrideUrl ||
+      DEFAULT_CONFIG.webAppUrl
+    ).replace(/\/+$/, '');
+    console.log(`[Grounded] Connecting desktop HUD to ${webAppUrl}`);
+    return { ...DEFAULT_CONFIG, webAppUrl };
   }
 }
 
