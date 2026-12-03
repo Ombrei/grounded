@@ -1,18 +1,18 @@
 {
   "name": "@grounded/desktop",
   "version": "0.1.0",
+  "description": "Grounded — ADHD-first floating HUD and habit companion for Windows",
+  "author": "Grounded",
   "private": true,
   "main": "./dist/main.js",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "electron .",
-    "package": "npm run build && electron-builder --win"
-  },
-  "dependencies": {
-    "@grounded/shared": "*"
+    "package": "tsc -p ../../packages/shared/tsconfig.json && tsc -p tsconfig.json && electron-builder --win"
   },
   "devDependencies": {
+    "@grounded/shared": "*",
     "electron": "^35.1.5",
     "electron-builder": "^25.1.8",
     "typescript": "^5.8.2"
@@ -20,16 +20,32 @@
   "build": {
     "appId": "app.grounded.habits",
     "productName": "Grounded",
+    "electronVersion": "35.7.5",
+    "electronDist": "../../node_modules/electron/dist",
+    "npmRebuild": false,
     "directories": {
       "output": "release"
     },
     "files": [
       "dist/**/*",
-      "assets/**/*"
+      "assets/**/*",
+      "desktop.config.local.json",
+      {
+        "from": "../../packages/shared",
+        "to": "node_modules/@grounded/shared",
+        "filter": [
+          "package.json",
+          "dist/**/*"
+        ]
+      }
     ],
     "win": {
-      "target": "nsis",
-      "icon": "assets/icon.png"
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "assets/icon.png",
+      "signAndEditExecutable": false
     }
   }
 }
