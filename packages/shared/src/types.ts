@@ -77,6 +77,10 @@ export interface DistractionRule {
 export interface UserProgress {
   xp: number;
   lowBatteryMode: boolean;
+  relaxMode: boolean;
+  relaxStartedAt: string | null;
+  relaxIntervalMinutes: number;
+  autoDetectFullscreenGames: boolean;
   activeTheme: ThemeId;
   activeSoundPack: SoundPackId;
   cooldownMinutes: number;

@@ -1,5 +1,13 @@
 import path from 'node:path';
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, Tray } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  Menu,
+  nativeImage,
+  Notification,
+  Tray,
+} from 'electron';
 import { DesktopConfig, loadDesktopConfig, saveDesktopConfig } from './config';
 import { AwarenessMonitor } from './monitor';
 import { WindowManager } from './windows';
@@ -20,6 +28,49 @@ function applyAutoStart(enabled: boolean) {
   }
 }
 
+function setRelaxMode(
+  enabled: boolean,
+  intervalMinutes?: number,
+  isAuto = false
+): DesktopConfig {
+  config = {
+    ...config,
+    relaxMode: enabled,
+    relaxStartedAt: enabled ? new Date().toISOString() : null,
+    relaxIntervalMinutes: intervalMinutes || config.relaxIntervalMinutes || 60,
+  };
+  saveDesktopConfig(config);
+  if (monitor) monitor.onRelaxModeToggled(enabled, isAuto);
+  if (windows) {
+    if (enabled) windows.hideHud();
+    else windows.restoreHud();
+  }
+  rebuildTrayMenu();
+  return config;
+}
+
+function deliverBreakNudge(elapsedMinutes: number, isFullscreen: boolean) {
+  const hrsText =
+    elapsedMinutes < 60
+      ? `${elapsedMinutes}m`
+      : elapsedMinutes % 60 === 0
+        ? `${Math.floor(elapsedMinutes / 60)}h`
+        : `${Math.floor(elapsedMinutes / 60)}h ${elapsedMinutes % 60}m`;
+
+  if (isFullscreen && Notification.isSupported()) {
+    const toast = new Notification({
+      title: `Grounded · Break Check-In (${hrsText} in)`,
+      body: 'Quick body reset: sip water, drop your shoulders, check meds or bio break.',
+      silent: false,
+    });
+    toast.on('click', () => windows.openMainWindow('/'));
+    toast.show();
+    return;
+  }
+
+  windows.showNudgeWindow('break', 'Break', { elapsedMinutes });
+}
+
 function rebuildTrayMenu() {
   if (!tray) return;
   const menu = Menu.buildFromTemplate([
@@ -37,6 +88,26 @@ function rebuildTrayMenu() {
     {
       label: 'Open Full Cockpit',
       click: () => windows.openMainWindow('/'),
+    },
+    { type: 'separator' },
+    {
+      label: `Break / Gaming Mode (${config.relaxIntervalMinutes || 60}m nudges)`,
+      type: 'checkbox',
+      checked: config.relaxMode,
+      click: () => setRelaxMode(!config.relaxMode),
+    },
+    {
+      label: 'Auto-Detect Fullscreen Games',
+      type: 'checkbox',
+      checked: config.autoDetectFullscreenGames,
+      click: () => {
+        config = {
+          ...config,
+          autoDetectFullscreenGames: !config.autoDetectFullscreenGames,
+        };
+        saveDesktopConfig(config);
+        rebuildTrayMenu();
+      },
     },
     { type: 'separator' },
     {
@@ -67,6 +138,10 @@ function rebuildTrayMenu() {
     {
       label: 'Test Gentle Nudge',
       click: () => windows.showNudgeWindow('distraction', 'YouTube'),
+    },
+    {
+      label: 'Test Break / Gaming Nudge',
+      click: () => deliverBreakNudge(60, monitor.isCurrentlyFullscreen()),
     },
     {
       label: 'Pause Nudges for 1 Hour',
@@ -110,6 +185,9 @@ app.whenReady().then(() => {
     {
       onCheckinDue: (period) => windows.showCheckinWindow(period),
       onNudgeDue: (reason, appName) => windows.showNudgeWindow(reason, appName),
+      onBreakNudgeDue: (elapsedMinutes, isFullscreen) =>
+        deliverBreakNudge(elapsedMinutes, isFullscreen),
+      onAutoRelaxChange: (enabled) => setRelaxMode(enabled, undefined, true),
     }
   );
 
@@ -120,7 +198,9 @@ app.whenReady().then(() => {
   tray.on('double-click', () => windows.openMainWindow('/'));
   rebuildTrayMenu();
 
-  windows.createHudWindow();
+  if (!config.relaxMode) {
+    windows.createHudWindow();
+  }
   monitor.start();
 });
 
@@ -144,6 +224,12 @@ ipcMain.handle('desktop:update-config', (_ev, patch: Partial<DesktopConfig>) => 
   rebuildTrayMenu();
   return config;
 });
+
+ipcMain.handle(
+  'desktop:set-relax-mode',
+  (_ev, enabled: boolean, intervalMinutes?: number) =>
+    setRelaxMode(enabled, intervalMinutes, false)
+);
 
 ipcMain.handle('desktop:toggle-hud-collapse', (_ev, collapsed?: boolean) =>
   windows.toggleHudCollapse(collapsed)
@@ -176,7 +262,11 @@ ipcMain.handle('desktop:test-checkin', (_ev, period?: 'morning' | 'evening') => 
 
 ipcMain.handle(
   'desktop:test-nudge',
-  (_ev, reason?: 'distraction' | 'idle', appName?: string) => {
+  (_ev, reason?: 'distraction' | 'idle' | 'break', appName?: string) => {
     windows.showNudgeWindow(reason || 'distraction', appName || 'YouTube');
   }
 );
+
+ipcMain.handle('desktop:test-break-nudge', () => {
+  deliverBreakNudge(60, monitor.isCurrentlyFullscreen());
+});

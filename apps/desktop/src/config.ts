@@ -12,6 +12,10 @@ export interface DesktopConfig {
   hudY?: number;
   cooldownMinutes: number;
   idleReturnMinutes: number;
+  relaxMode: boolean;
+  relaxStartedAt: string | null;
+  relaxIntervalMinutes: number;
+  autoDetectFullscreenGames: boolean;
   morningStartHour: number;
   morningEndHour: number;
   eveningStartHour: number;
@@ -28,6 +32,10 @@ const DEFAULT_CONFIG: DesktopConfig = {
   hudCollapsed: false,
   cooldownMinutes: 25,
   idleReturnMinutes: 10,
+  relaxMode: false,
+  relaxStartedAt: null,
+  relaxIntervalMinutes: 60,
+  autoDetectFullscreenGames: false,
   morningStartHour: 5,
   morningEndHour: 12,
   eveningStartHour: 18,

@@ -167,8 +167,92 @@ export default function IntegrationsPage() {
               >
                 Test Gentle Nudge
               </button>
+              <button
+                onClick={() => bridge.triggerTestBreakNudge()}
+                className="tactile-btn rounded-xl border px-3 py-1.5 text-xs font-medium"
+                style={{
+                  borderColor: 'var(--blue)',
+                  backgroundColor: 'var(--blue-soft)',
+                  color: 'var(--blue)',
+                }}
+              >
+                Test Break Nudge
+              </button>
             </div>
           )}
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div
+            className="rounded-xl border p-3.5"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--surface-inset)',
+            }}
+          >
+            <label className="block text-xs" style={{ color: 'var(--text-muted)' }}>
+              Break / Gaming Check-in Interval
+            </label>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {[30, 45, 60, 90].map((mins) => {
+                const active = (state.progress.relaxIntervalMinutes || 60) === mins;
+                return (
+                  <button
+                    key={mins}
+                    type="button"
+                    onClick={() => updateDesktopSettings({ relaxIntervalMinutes: mins })}
+                    className="tactile-btn font-mono-num rounded-lg border px-2.5 py-1 text-xs font-medium"
+                    style={{
+                      borderColor: active ? 'var(--blue)' : 'var(--border-subtle)',
+                      backgroundColor: active ? 'var(--blue-soft)' : 'var(--surface-2)',
+                      color: active ? 'var(--blue)' : 'var(--text-muted)',
+                    }}
+                  >
+                    {mins}m
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div
+            className="flex items-center justify-between gap-3 rounded-xl border p-3.5"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--surface-inset)',
+            }}
+          >
+            <div>
+              <div className="text-xs font-medium" style={{ color: 'var(--text-main)' }}>
+                Auto-detect fullscreen games
+              </div>
+              <div className="mt-0.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                Automatically switches to Break/Gaming Mode after 2 min in a fullscreen game
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                updateDesktopSettings({
+                  autoDetectFullscreenGames: !state.progress.autoDetectFullscreenGames,
+                })
+              }
+              className="tactile-btn shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold"
+              style={{
+                borderColor: state.progress.autoDetectFullscreenGames
+                  ? 'var(--sage)'
+                  : 'var(--border-strong)',
+                backgroundColor: state.progress.autoDetectFullscreenGames
+                  ? 'var(--sage-soft)'
+                  : 'var(--surface-2)',
+                color: state.progress.autoDetectFullscreenGames
+                  ? 'var(--sage)'
+                  : 'var(--text-muted)',
+              }}
+            >
+              {state.progress.autoDetectFullscreenGames ? 'ON' : 'OFF'}
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

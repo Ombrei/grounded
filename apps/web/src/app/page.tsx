@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -8,11 +8,13 @@ import {
   Briefcase,
   ChevronDown,
   ChevronRight,
+  Gamepad2,
   Plus,
   Shield,
   Sun,
   Sunset,
 } from 'lucide-react';
+import { getRelaxStatus } from '@grounded/shared';
 import { BrainDumpPanel } from '@/components/BrainDumpPanel';
 import { HabitCard } from '@/components/HabitCard';
 import { useGrounded } from '@/lib/store';
@@ -50,10 +52,25 @@ export default function HomeCockpitPage() {
     completedTodayHabits,
     currentBucket,
     toggleLowBatteryMode,
+    toggleRelaxMode,
   } = useGrounded();
 
   const [showLater, setShowLater] = useState(false);
   const [showDone, setShowDone] = useState(true);
+  const [nowTick, setNowTick] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!state.progress.relaxMode) return;
+    const t = setInterval(() => setNowTick(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, [state.progress.relaxMode]);
+
+  const relaxStatus = getRelaxStatus(
+    state.progress.relaxMode,
+    state.progress.relaxStartedAt,
+    state.progress.relaxIntervalMinutes,
+    new Date(nowTick)
+  );
 
   const meta = BUCKET_META[currentBucket];
   const BucketIcon = meta.icon;
@@ -130,24 +147,85 @@ export default function HomeCockpitPage() {
             </div>
           </div>
 
-          <button
-            onClick={toggleLowBatteryMode}
-            className="tactile-btn flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold"
-            style={{
-              borderColor: state.progress.lowBatteryMode
-                ? 'var(--spark)'
-                : 'var(--border-strong)',
-              backgroundColor: state.progress.lowBatteryMode
-                ? 'var(--spark-soft)'
-                : 'var(--surface-1)',
-              color: state.progress.lowBatteryMode ? 'var(--spark)' : 'var(--text-main)',
-            }}
-          >
-            <BatteryLow className="h-4 w-4" />
-            {state.progress.lowBatteryMode ? 'Low-Battery: ON' : 'Low-Battery Mode'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => toggleRelaxMode()}
+              className="tactile-btn flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold"
+              style={{
+                borderColor: state.progress.relaxMode
+                  ? 'var(--blue)'
+                  : 'var(--border-strong)',
+                backgroundColor: state.progress.relaxMode
+                  ? 'var(--blue-soft)'
+                  : 'var(--surface-1)',
+                color: state.progress.relaxMode ? 'var(--blue)' : 'var(--text-main)',
+              }}
+            >
+              <Gamepad2 className="h-4 w-4" />
+              {state.progress.relaxMode ? 'Break / Gaming: ON' : 'Break / Gaming'}
+            </button>
+
+            <button
+              onClick={toggleLowBatteryMode}
+              className="tactile-btn flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold"
+              style={{
+                borderColor: state.progress.lowBatteryMode
+                  ? 'var(--spark)'
+                  : 'var(--border-strong)',
+                backgroundColor: state.progress.lowBatteryMode
+                  ? 'var(--spark-soft)'
+                  : 'var(--surface-1)',
+                color: state.progress.lowBatteryMode ? 'var(--spark)' : 'var(--text-main)',
+              }}
+            >
+              <BatteryLow className="h-4 w-4" />
+              {state.progress.lowBatteryMode ? 'Low-Battery: ON' : 'Low-Battery Mode'}
+            </button>
+          </div>
         </div>
       </section>
+
+      {/* Calm Break / Gaming Mode Status Banner */}
+      {relaxStatus.active && (
+        <section
+          className="surface-card flex flex-col justify-between gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:px-5"
+          style={{
+            borderLeft: '3px solid var(--blue)',
+            backgroundColor: 'var(--blue-soft)',
+          }}
+        >
+          <div className="flex items-start gap-3">
+            <Gamepad2 className="mt-0.5 h-5 w-5 shrink-0" style={{ color: 'var(--blue)' }} />
+            <div>
+              <div
+                className="font-mono-num text-[11px] font-semibold uppercase tracking-widest"
+                style={{ color: 'var(--blue)' }}
+              >
+                Break / Gaming Mode · {relaxStatus.elapsedMinutes}m in
+              </div>
+              <p className="mt-0.5 text-sm" style={{ color: 'var(--text-main)' }}>
+                Floating HUD hidden and distraction nudges paused. Next body-reset check-in in{' '}
+                <span className="font-mono-num font-semibold">
+                  {relaxStatus.nextNudgeInMinutes}m
+                </span>
+                .
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => toggleRelaxMode(false)}
+            className="tactile-btn shrink-0 rounded-xl border px-4 py-2 text-xs font-semibold"
+            style={{
+              borderColor: 'var(--border-strong)',
+              backgroundColor: 'var(--surface-1)',
+              color: 'var(--text-main)',
+            }}
+          >
+            End Break
+          </button>
+        </section>
+      )}
 
       {/* Asymmetric 2-Column Workspace */}
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.65fr_1fr]">

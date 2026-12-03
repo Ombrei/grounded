@@ -7,6 +7,7 @@ import {
   getCurrentTimeBucket,
   getLevelInfo,
   getLocalDateKey,
+  getRelaxStatus,
   getWeeklyProgress,
   isHabitDueOnDate,
   partitionFocusHabits,
@@ -131,4 +132,26 @@ test('XP and leveling calculations reward low-battery minimum wins', () => {
 
   const lvl2 = getLevelInfo(80);
   assert.equal(lvl2.level, 2);
+});
+
+test('getRelaxStatus computes elapsed minutes and next hourly nudge countdown', () => {
+  const start = new Date('2026-12-03T10:00:00.000Z');
+  const after25 = new Date('2026-12-03T10:25:00.000Z');
+  const after75 = new Date('2026-12-03T11:15:00.000Z');
+
+  assert.deepEqual(getRelaxStatus(false, null, 60, after25), {
+    active: false,
+    elapsedMinutes: 0,
+    nextNudgeInMinutes: 60,
+  });
+  assert.deepEqual(getRelaxStatus(true, start.toISOString(), 60, after25), {
+    active: true,
+    elapsedMinutes: 25,
+    nextNudgeInMinutes: 35,
+  });
+  assert.deepEqual(getRelaxStatus(true, start.toISOString(), 60, after75), {
+    active: true,
+    elapsedMinutes: 75,
+    nextNudgeInMinutes: 45,
+  });
 });

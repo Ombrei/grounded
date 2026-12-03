@@ -171,14 +171,36 @@ export class WindowManager {
     this.checkinWindow = win;
   }
 
-  showNudgeWindow(reason: 'distraction' | 'idle', appName: string): void {
+  hideHud(): void {
+    if (this.hudWindow && !this.hudWindow.isDestroyed()) {
+      this.hudWindow.hide();
+    }
+  }
+
+  restoreHud(): void {
+    if (this.hudWindow && !this.hudWindow.isDestroyed()) {
+      this.hudWindow.showInactive();
+    } else {
+      this.createHudWindow();
+    }
+  }
+
+  showNudgeWindow(
+    reason: 'distraction' | 'idle' | 'break',
+    appName: string,
+    extra?: { elapsedMinutes?: number }
+  ): void {
     const cfg = this.getConfig();
     const display = screen.getPrimaryDisplay().workArea;
     const width = 370;
-    const height = 220;
+    const height = reason === 'break' ? 248 : 220;
     const x = display.x + display.width - width - 20;
     const y = display.y + display.height - height - 20;
-    const url = `${cfg.webAppUrl}/nudge?reason=${encodeURIComponent(reason)}&app=${encodeURIComponent(appName)}`;
+    const elapsedPart =
+      typeof extra?.elapsedMinutes === 'number'
+        ? `&elapsed=${encodeURIComponent(String(extra.elapsedMinutes))}`
+        : '';
+    const url = `${cfg.webAppUrl}/nudge?reason=${encodeURIComponent(reason)}&app=${encodeURIComponent(appName)}${elapsedPart}`;
 
     if (this.nudgeWindow && !this.nudgeWindow.isDestroyed()) {
       this.nudgeWindow.loadURL(url);

@@ -44,6 +44,7 @@ interface GroundedContextValue {
   upsertHabit: (habit: Omit<Habit, 'id' | 'createdAt' | 'sortOrder'> & { id?: string }) => void;
   deleteHabit: (habitId: string) => void;
   toggleLowBatteryMode: () => void;
+  toggleRelaxMode: (forceValue?: boolean) => void;
   setTheme: (themeId: ThemeId) => void;
   setSoundPack: (packId: SoundPackId) => void;
   addBrainDump: (text: string) => void;
@@ -52,6 +53,8 @@ interface GroundedContextValue {
   updateDesktopSettings: (patch: {
     cooldownMinutes?: number;
     idleReturnMinutes?: number;
+    relaxIntervalMinutes?: number;
+    autoDetectFullscreenGames?: boolean;
     distractionRules?: DistractionRule[];
     apiToken?: string;
   }) => void;
@@ -94,6 +97,41 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
       active = false;
       unsub();
     };
+  }, []);
+
+  useEffect(() => {
+    const bridge = getDesktopBridge();
+    if (!bridge) return;
+    const syncFromDesktop = () => {
+      bridge
+        .getConfig()
+        .then((cfg) => {
+          setState((prev) => {
+            if (
+              prev.progress.relaxMode === cfg.relaxMode &&
+              prev.progress.relaxStartedAt === cfg.relaxStartedAt &&
+              prev.progress.relaxIntervalMinutes === cfg.relaxIntervalMinutes &&
+              prev.progress.autoDetectFullscreenGames === cfg.autoDetectFullscreenGames
+            ) {
+              return prev;
+            }
+            return {
+              ...prev,
+              progress: {
+                ...prev.progress,
+                relaxMode: cfg.relaxMode,
+                relaxStartedAt: cfg.relaxStartedAt,
+                relaxIntervalMinutes: cfg.relaxIntervalMinutes,
+                autoDetectFullscreenGames: cfg.autoDetectFullscreenGames,
+              },
+            };
+          });
+        })
+        .catch(() => {});
+    };
+    syncFromDesktop();
+    window.addEventListener('focus', syncFromDesktop);
+    return () => window.removeEventListener('focus', syncFromDesktop);
   }, []);
 
   useEffect(() => {
@@ -224,6 +262,33 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     }));
   }, [commit, state.progress.activeSoundPack]);
 
+  const toggleRelaxMode = useCallback(
+    (forceValue?: boolean) => {
+      playSoundCue(state.progress.activeSoundPack, 'braindump');
+      const next =
+        typeof forceValue === 'boolean' ? forceValue : !state.progress.relaxMode;
+      const startedAt = next ? new Date().toISOString() : null;
+      commit((prev) => ({
+        ...prev,
+        progress: {
+          ...prev.progress,
+          relaxMode: next,
+          relaxStartedAt: startedAt,
+        },
+      }));
+      const bridge = getDesktopBridge();
+      if (bridge) {
+        bridge.setRelaxMode(next, state.progress.relaxIntervalMinutes).catch(() => {});
+      }
+    },
+    [
+      commit,
+      state.progress.activeSoundPack,
+      state.progress.relaxIntervalMinutes,
+      state.progress.relaxMode,
+    ]
+  );
+
   const setTheme = useCallback(
     (activeTheme: ThemeId) => {
       playSoundCue(state.progress.activeSoundPack, 'minimum');
@@ -293,6 +358,8 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     (patch: {
       cooldownMinutes?: number;
       idleReturnMinutes?: number;
+      relaxIntervalMinutes?: number;
+      autoDetectFullscreenGames?: boolean;
       distractionRules?: DistractionRule[];
       apiToken?: string;
     }) => {
@@ -309,6 +376,8 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
           .updateConfig({
             cooldownMinutes: patch.cooldownMinutes,
             idleReturnMinutes: patch.idleReturnMinutes,
+            relaxIntervalMinutes: patch.relaxIntervalMinutes,
+            autoDetectFullscreenGames: patch.autoDetectFullscreenGames,
             distractionRules: patch.distractionRules,
           })
           .catch(() => {});
@@ -344,6 +413,7 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     upsertHabit,
     deleteHabit,
     toggleLowBatteryMode,
+    toggleRelaxMode,
     setTheme,
     setSoundPack,
     addBrainDump,

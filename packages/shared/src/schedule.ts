@@ -156,3 +156,23 @@ export function partitionFocusHabits(
 
   return { rightNow, laterToday, completedToday, currentBucket, dateKey };
 }
+
+export function getRelaxStatus(
+  relaxMode: boolean,
+  relaxStartedAt: string | null,
+  intervalMinutes: number,
+  now: Date = new Date()
+): { active: boolean; elapsedMinutes: number; nextNudgeInMinutes: number } {
+  const safeInterval = Math.max(15, intervalMinutes || 60);
+  if (!relaxMode || !relaxStartedAt) {
+    return { active: false, elapsedMinutes: 0, nextNudgeInMinutes: safeInterval };
+  }
+  const startedMs = new Date(relaxStartedAt).getTime();
+  if (Number.isNaN(startedMs)) {
+    return { active: true, elapsedMinutes: 0, nextNudgeInMinutes: safeInterval };
+  }
+  const elapsedMinutes = Math.max(0, Math.floor((now.getTime() - startedMs) / 60_000));
+  const mod = elapsedMinutes % safeInterval;
+  const nextNudgeInMinutes = mod === 0 ? safeInterval : safeInterval - mod;
+  return { active: true, elapsedMinutes, nextNudgeInMinutes };
+}

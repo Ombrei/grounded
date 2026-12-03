@@ -1,4 +1,8 @@
-import { createInitialGroundedState, GroundedState } from '@grounded/shared';
+import {
+  createDefaultProgress,
+  createInitialGroundedState,
+  GroundedState,
+} from '@grounded/shared';
 import { StorageAdapter } from './types';
 
 const STORAGE_KEY = 'grounded_state_v1';
@@ -19,6 +23,10 @@ export function readLocalGroundedState(): GroundedState {
     if (!parsed || !Array.isArray(parsed.habits) || !parsed.progress) {
       return createInitialGroundedState();
     }
+    parsed.progress = {
+      ...createDefaultProgress(),
+      ...parsed.progress,
+    };
     return parsed;
   } catch {
     return createInitialGroundedState();

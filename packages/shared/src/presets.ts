@@ -104,6 +104,10 @@ export function createDefaultProgress(): UserProgress {
   return {
     xp: 0,
     lowBatteryMode: false,
+    relaxMode: false,
+    relaxStartedAt: null,
+    relaxIntervalMinutes: 60,
+    autoDetectFullscreenGames: false,
     activeTheme: 'calm-glass',
     activeSoundPack: 'soft-chimes',
     cooldownMinutes: 25,

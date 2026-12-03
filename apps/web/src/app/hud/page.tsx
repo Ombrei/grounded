@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
+  Gamepad2,
   Pin,
   Play,
   Plus,
@@ -22,6 +23,7 @@ export default function FloatingHudPage() {
     currentBucket,
     logHabit,
     toggleLowBatteryMode,
+    toggleRelaxMode,
     setJustStartHabit,
     addBrainDump,
   } = useGrounded();
@@ -95,6 +97,19 @@ export default function FloatingHudPage() {
             >
               {overallMomentum}%
             </span>
+            <button
+              onClick={() => toggleRelaxMode(true)}
+              title="Break / Gaming Mode (hides HUD, hourly check-in)"
+              className="rounded-lg p-1.5"
+              style={{
+                backgroundColor: state.progress.relaxMode
+                  ? 'var(--blue-soft)'
+                  : 'transparent',
+                color: state.progress.relaxMode ? 'var(--blue)' : 'var(--text-muted)',
+              }}
+            >
+              <Gamepad2 className="h-3.5 w-3.5" />
+            </button>
             <button
               onClick={toggleLowBatteryMode}
               title="Toggle Low-Battery Mode"

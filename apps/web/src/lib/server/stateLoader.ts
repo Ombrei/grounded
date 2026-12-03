@@ -90,6 +90,10 @@ export async function loadServerSnapshot() {
       progress: {
         xp: profile.xp ?? 0,
         lowBatteryMode: Boolean(profile.low_battery_mode),
+        relaxMode: Boolean(profile.relax_mode),
+        relaxStartedAt: profile.relax_started_at ?? null,
+        relaxIntervalMinutes: profile.relax_interval_minutes ?? 60,
+        autoDetectFullscreenGames: Boolean(profile.auto_detect_fullscreen_games),
         activeTheme: profile.active_theme ?? 'calm-glass',
         activeSoundPack: profile.active_sound_pack ?? 'soft-chimes',
         cooldownMinutes: profile.cooldown_minutes ?? 25,

@@ -76,10 +76,15 @@ while ($true) {
 export class AwarenessMonitor {
   private psProc: ChildProcessWithoutNullStreams | null = null;
   private idleTimer: NodeJS.Timeout | null = null;
+  private breakTimer: NodeJS.Timeout | null = null;
   private snoozedUntil = 0;
   private lastNudgeAt = 0;
+  private lastBreakNudgeAt = 0;
   private lastRuleNudgeAt = new Map<string, number>();
   private wasIdleLong = false;
+  private fullscreenSince: number | null = null;
+  private nonFullscreenSince: number | null = null;
+  private autoEnteredRelax = false;
   private latestSample: ActiveWindowSample = {
     processName: '',
     windowTitle: '',
@@ -92,6 +97,8 @@ export class AwarenessMonitor {
     private callbacks: {
       onCheckinDue: (period: 'morning' | 'evening') => void;
       onNudgeDue: (reason: 'distraction' | 'idle', appName: string) => void;
+      onBreakNudgeDue: (elapsedMinutes: number, isFullscreen: boolean) => void;
+      onAutoRelaxChange: (enabled: boolean) => void;
     }
   ) {}
 
@@ -100,12 +107,17 @@ export class AwarenessMonitor {
       this.startPowerShellSampler();
     }
     this.startIdleAndUnlockWatchers();
+    this.startBreakTimer();
   }
 
   stop(): void {
     if (this.idleTimer) {
       clearInterval(this.idleTimer);
       this.idleTimer = null;
+    }
+    if (this.breakTimer) {
+      clearInterval(this.breakTimer);
+      this.breakTimer = null;
     }
     if (this.psProc && !this.psProc.killed) {
       this.psProc.kill();
@@ -117,11 +129,49 @@ export class AwarenessMonitor {
     this.snoozedUntil = Date.now() + Math.max(1, minutes) * 60_000;
   }
 
-  private isPausedByContext(): boolean {
-    if (Date.now() < this.snoozedUntil) return true;
-    if (this.latestSample.isFullscreen) return true;
+  onRelaxModeToggled(enabled: boolean, isAuto = false): void {
+    if (enabled) {
+      this.lastBreakNudgeAt = Date.now();
+      this.autoEnteredRelax = isAuto;
+    } else {
+      this.lastBreakNudgeAt = 0;
+      this.autoEnteredRelax = false;
+    }
+  }
+
+  isCurrentlyFullscreen(): boolean {
+    return this.latestSample.isFullscreen;
+  }
+
+  private isCallAppActive(): boolean {
     const haystack = `${this.latestSample.processName} ${this.latestSample.windowTitle}`.toLowerCase();
     return CALL_APP_KEYWORDS.some((kw) => haystack.includes(kw));
+  }
+
+  private isPausedByContext(): boolean {
+    if (this.getConfig().relaxMode) return true;
+    if (Date.now() < this.snoozedUntil) return true;
+    if (this.latestSample.isFullscreen) return true;
+    return this.isCallAppActive();
+  }
+
+  private startBreakTimer(): void {
+    this.breakTimer = setInterval(() => {
+      const cfg = this.getConfig();
+      if (!cfg.relaxMode || !cfg.relaxStartedAt) return;
+      const now = Date.now();
+      const intervalMs = Math.max(15, cfg.relaxIntervalMinutes || 60) * 60_000;
+      const anchor = this.lastBreakNudgeAt || new Date(cfg.relaxStartedAt).getTime();
+      if (now - anchor >= intervalMs) {
+        this.lastBreakNudgeAt = now;
+        const startedMs = new Date(cfg.relaxStartedAt).getTime();
+        const elapsedMinutes = Math.max(
+          cfg.relaxIntervalMinutes || 60,
+          Math.round((now - startedMs) / 60_000)
+        );
+        this.callbacks.onBreakNudgeDue(elapsedMinutes, this.latestSample.isFullscreen);
+      }
+    }, 15_000);
   }
 
   private startPowerShellSampler(): void {
@@ -156,9 +206,30 @@ export class AwarenessMonitor {
   }
 
   private evaluateDistraction(sample: ActiveWindowSample): void {
-    if (this.isPausedByContext()) return;
     const cfg = this.getConfig();
     const now = Date.now();
+
+    // Optional hands-free auto-detect for fullscreen games (excluding video calls)
+    if (cfg.autoDetectFullscreenGames) {
+      if (sample.isFullscreen && !this.isCallAppActive()) {
+        this.nonFullscreenSince = null;
+        if (this.fullscreenSince === null) this.fullscreenSince = now;
+        if (!cfg.relaxMode && now - this.fullscreenSince >= 120_000) {
+          this.callbacks.onAutoRelaxChange(true);
+        }
+      } else {
+        this.fullscreenSince = null;
+        if (this.autoEnteredRelax && cfg.relaxMode) {
+          if (this.nonFullscreenSince === null) this.nonFullscreenSince = now;
+          if (now - this.nonFullscreenSince >= 120_000) {
+            this.nonFullscreenSince = null;
+            this.callbacks.onAutoRelaxChange(false);
+          }
+        }
+      }
+    }
+
+    if (this.isPausedByContext()) return;
     const cooldownMs = Math.max(5, cfg.cooldownMinutes) * 60_000;
     if (now - this.lastNudgeAt < cooldownMs) return;
 
