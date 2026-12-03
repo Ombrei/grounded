@@ -46,10 +46,17 @@ export function loadDesktopConfig(): DesktopConfig {
       saveDesktopConfig(DEFAULT_CONFIG);
       return { ...DEFAULT_CONFIG };
     }
-    const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as Partial<DesktopConfig>;
+    const text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+    const raw = JSON.parse(text) as Partial<DesktopConfig>;
+    const webAppUrl = (
+      process.env.GROUNDED_WEB_URL ||
+      raw.webAppUrl ||
+      DEFAULT_CONFIG.webAppUrl
+    ).replace(/\/+$/, '');
     return {
       ...DEFAULT_CONFIG,
       ...raw,
+      webAppUrl,
       distractionRules:
         Array.isArray(raw.distractionRules) && raw.distractionRules.length > 0
           ? raw.distractionRules
