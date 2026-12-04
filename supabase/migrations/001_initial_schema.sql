@@ -99,3 +99,24 @@ create policy "api_tokens_owner" on public.api_tokens
 alter publication supabase_realtime add table public.habits;
 alter publication supabase_realtime add table public.habit_logs;
 alter publication supabase_realtime add table public.brain_dumps;
+
+-- Table privileges for Supabase roles
+grant usage on schema public to authenticated, service_role;
+
+grant select, insert, update, delete on table
+  public.profiles,
+  public.habits,
+  public.habit_logs,
+  public.brain_dumps,
+  public.push_subscriptions,
+  public.api_tokens
+to authenticated;
+
+grant all on table
+  public.profiles,
+  public.habits,
+  public.habit_logs,
+  public.brain_dumps,
+  public.push_subscriptions,
+  public.api_tokens
+to service_role;
