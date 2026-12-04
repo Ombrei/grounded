@@ -17,4 +17,8 @@ export interface StorageAdapter {
   signUp?(email: string, password: string): Promise<AuthResult>;
   signOut?(): Promise<void>;
   onAuthChange?(cb: (email: string | null) => void): () => void;
+  pushToCloud?(state: GroundedState): Promise<{
+    error?: string;
+    counts?: { habits: number; logs: number; brainDump: number };
+  }>;
 }

@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Smartphone,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { DistractionRule } from '@grounded/shared';
 import { getDesktopBridge } from '@/lib/desktopBridge';
@@ -36,13 +37,16 @@ export default function IntegrationsPage() {
     storageMode,
     userEmail,
     syncStatus,
+    syncError,
     lastSyncedAt,
     updateDesktopSettings,
     signInCloud,
     signUpCloud,
     signOutCloud,
     syncCloudNow,
+    pushLocalToCloud,
   } = useGrounded();
+  const [uploadNotice, setUploadNotice] = useState<string>('');
   const [origin, setOrigin] = useState('https://your-grounded-app.vercel.app');
   const [pushStatus, setPushStatus] = useState<string>('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -216,16 +220,20 @@ export default function IntegrationsPage() {
           {userEmail && (
             <span
               className="font-mono-num text-[11px]"
-              style={{ color: 'var(--sage)' }}
+              style={{ color: syncStatus === 'error' ? 'var(--spark)' : 'var(--sage)' }}
             >
               {syncStatus === 'syncing'
                 ? 'Syncing...'
-                : lastSyncedAt
-                  ? `Synced · ${new Date(lastSyncedAt).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}`
-                  : 'Connected'}
+                : syncStatus === 'error'
+                  ? 'Sync Error'
+                  : lastSyncedAt
+                    ? `Synced · ${state.habits.length} habits · ${state.brainDump.length} notes · ${new Date(
+                        lastSyncedAt
+                      ).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}`
+                    : 'Connected'}
             </span>
           )}
         </div>
@@ -252,40 +260,69 @@ export default function IntegrationsPage() {
             </p>
           </div>
         ) : userEmail ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Signed in as <strong style={{ color: 'var(--text-main)' }}>{userEmail}</strong>. Sign
-              in with this same account on your iPhone PWA and Windows app to keep habits, XP, and
-              Break/Gaming mode synced in real time.
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                Signed in as <strong style={{ color: 'var(--text-main)' }}>{userEmail}</strong>. Sign
+                in with this same account on your iPhone PWA and Windows app to keep habits, Brain
+                Dump notes, XP, and Break/Gaming mode synced.
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const msg = await pushLocalToCloud();
+                    setUploadNotice(msg);
+                  }}
+                  className="tactile-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: 'var(--sage)',
+                    color: 'var(--sage-ink)',
+                  }}
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  Upload This Device
+                </button>
+                <button
+                  type="button"
+                  onClick={() => syncCloudNow()}
+                  className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium"
+                  style={{
+                    borderColor: 'var(--border-strong)',
+                    backgroundColor: 'var(--surface-inset)',
+                    color: 'var(--text-main)',
+                  }}
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                  Pull Cloud
+                </button>
+                <button
+                  type="button"
+                  onClick={() => signOutCloud()}
+                  className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium"
+                  style={{
+                    borderColor: 'var(--border-subtle)',
+                    backgroundColor: 'var(--surface-inset)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign Out
+                </button>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => syncCloudNow()}
-                className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium"
+            {(syncError || uploadNotice) && (
+              <div
+                className="rounded-xl border px-3.5 py-2.5 text-xs"
                 style={{
-                  borderColor: 'var(--border-strong)',
-                  backgroundColor: 'var(--surface-inset)',
+                  borderColor: syncError ? 'var(--spark)' : 'var(--sage)',
+                  backgroundColor: syncError ? 'var(--spark-soft)' : 'var(--sage-soft)',
                   color: 'var(--text-main)',
                 }}
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
-                Sync Now
-              </button>
-              <button
-                type="button"
-                onClick={() => signOutCloud()}
-                className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium"
-                style={{
-                  borderColor: 'var(--border-subtle)',
-                  backgroundColor: 'var(--surface-inset)',
-                  color: 'var(--text-muted)',
-                }}
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Sign Out
-              </button>
-            </div>
+                {syncError || uploadNotice}
+              </div>
+            )}
           </div>
         ) : (
           <form onSubmit={handleAuthSubmit} className="space-y-3">

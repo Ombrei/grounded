@@ -31,6 +31,7 @@ interface GroundedContextValue {
   storageMode: StorageMode;
   userEmail: string | null;
   syncStatus: SyncStatus;
+  syncError: string | null;
   lastSyncedAt: string | null;
   levelInfo: LevelInfo;
   overallMomentum: number;
@@ -67,6 +68,7 @@ interface GroundedContextValue {
   signUpCloud: (email: string, password: string) => Promise<AuthResult>;
   signOutCloud: () => Promise<void>;
   syncCloudNow: () => Promise<void>;
+  pushLocalToCloud: () => Promise<string>;
 }
 
 const GroundedContext = createContext<GroundedContextValue | null>(null);
@@ -84,6 +86,7 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
   const [storageMode, setStorageMode] = useState<StorageMode>('local');
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [burstCounter, setBurstCounter] = useState(0);
   const [levelUpBanner, setLevelUpBanner] = useState<LevelInfo | null>(null);
@@ -96,20 +99,27 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     const refreshFromAdapter = async () => {
       try {
+        let email: string | null = null;
         if (adapter.getSessionEmail) {
-          const email = await adapter.getSessionEmail();
+          email = await adapter.getSessionEmail();
           if (active) setUserEmail(email);
         }
         const loadedState = await adapter.load();
         if (!active) return;
         setState(loadedState);
         setLoaded(true);
-        if (adapter.mode === 'supabase') {
+        setSyncError(null);
+        if (adapter.mode === 'supabase' && email) {
           setSyncStatus('synced');
           setLastSyncedAt(new Date().toISOString());
+        } else {
+          setSyncStatus('idle');
         }
-      } catch {
-        if (active) setSyncStatus('error');
+      } catch (err) {
+        if (active) {
+          setSyncStatus('error');
+          setSyncError(err instanceof Error ? err.message : 'Sync load failed.');
+        }
       }
     };
 
@@ -118,6 +128,7 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     const unsub = adapter.subscribe((remoteState) => {
       if (!active) return;
       setState(remoteState);
+      setSyncError(null);
       if (adapter.mode === 'supabase') {
         setSyncStatus('synced');
         setLastSyncedAt(new Date().toISOString());
@@ -132,6 +143,7 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
             refreshFromAdapter();
           } else {
             setSyncStatus('idle');
+            setSyncError(null);
           }
         })
       : () => {};
@@ -147,13 +159,15 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     const adapter = getStorageAdapter();
     if (adapter.mode !== 'supabase' || !userEmail) return;
     setSyncStatus('syncing');
+    setSyncError(null);
     try {
       const fresh = await adapter.load();
       setState(fresh);
       setSyncStatus('synced');
       setLastSyncedAt(new Date().toISOString());
-    } catch {
+    } catch (err) {
       setSyncStatus('error');
+      setSyncError(err instanceof Error ? err.message : 'Cloud sync failed.');
     }
   }, [userEmail]);
 
@@ -229,12 +243,14 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
           .then(() => {
             if (adapter.mode === 'supabase' && userEmail) {
               setSyncStatus('synced');
+              setSyncError(null);
               setLastSyncedAt(new Date().toISOString());
             }
           })
-          .catch(() => {
+          .catch((err) => {
             if (adapter.mode === 'supabase' && userEmail) {
               setSyncStatus('error');
+              setSyncError(err instanceof Error ? err.message : 'Cloud save failed.');
             }
           });
         return next;
@@ -485,38 +501,58 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     const adapter = getStorageAdapter();
     if (!adapter.signIn) return { error: 'Cloud sync is not configured.' };
     setSyncStatus('syncing');
+    setSyncError(null);
     const res = await adapter.signIn(email, password);
     if (res.error) {
       setSyncStatus('error');
+      setSyncError(res.error);
       return res;
     }
-    const fresh = await adapter.load();
-    setState(fresh);
-    setUserEmail(email.trim());
-    setSyncStatus('synced');
-    setLastSyncedAt(new Date().toISOString());
-    return {};
+    try {
+      const fresh = await adapter.load();
+      setState(fresh);
+      setUserEmail(email.trim());
+      setSyncStatus('synced');
+      setLastSyncedAt(new Date().toISOString());
+      return {};
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to load cloud data.';
+      setUserEmail(email.trim());
+      setSyncStatus('error');
+      setSyncError(msg);
+      return { error: msg };
+    }
   }, []);
 
   const signUpCloud = useCallback(async (email: string, password: string) => {
     const adapter = getStorageAdapter();
     if (!adapter.signUp) return { error: 'Cloud sync is not configured.' };
     setSyncStatus('syncing');
+    setSyncError(null);
     const res = await adapter.signUp(email, password);
     if (res.error) {
       setSyncStatus('error');
+      setSyncError(res.error);
       return res;
     }
     if (res.needsConfirmation) {
       setSyncStatus('idle');
       return res;
     }
-    const fresh = await adapter.load();
-    setState(fresh);
-    setUserEmail(email.trim());
-    setSyncStatus('synced');
-    setLastSyncedAt(new Date().toISOString());
-    return {};
+    try {
+      const fresh = await adapter.load();
+      setState(fresh);
+      setUserEmail(email.trim());
+      setSyncStatus('synced');
+      setLastSyncedAt(new Date().toISOString());
+      return {};
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to initialize cloud data.';
+      setUserEmail(email.trim());
+      setSyncStatus('error');
+      setSyncError(msg);
+      return { error: msg };
+    }
   }, []);
 
   const signOutCloud = useCallback(async () => {
@@ -526,8 +562,27 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     }
     setUserEmail(null);
     setSyncStatus('idle');
+    setSyncError(null);
     setLastSyncedAt(null);
   }, []);
+
+  const pushLocalToCloud = useCallback(async () => {
+    const adapter = getStorageAdapter();
+    if (adapter.mode !== 'supabase' || !adapter.pushToCloud) {
+      return 'Cloud sync is not configured.';
+    }
+    setSyncStatus('syncing');
+    setSyncError(null);
+    const res = await adapter.pushToCloud(state);
+    if (res.error) {
+      setSyncStatus('error');
+      setSyncError(res.error);
+      return res.error;
+    }
+    setSyncStatus('synced');
+    setLastSyncedAt(new Date().toISOString());
+    return `Uploaded ${res.counts?.habits ?? 0} habits & ${res.counts?.brainDump ?? 0} brain dumps to cloud.`;
+  }, [state]);
 
   const levelInfo = useMemo(() => getLevelInfo(state.progress.xp), [state.progress.xp]);
   const momentum = useMemo(
@@ -541,6 +596,7 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     storageMode,
     userEmail,
     syncStatus,
+    syncError,
     lastSyncedAt,
     levelInfo,
     overallMomentum: momentum.score,
@@ -570,6 +626,7 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     signUpCloud,
     signOutCloud,
     syncCloudNow,
+    pushLocalToCloud,
   };
 
   return <GroundedContext.Provider value={value}>{children}</GroundedContext.Provider>;
