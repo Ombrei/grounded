@@ -1,10 +1,10 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import {
-  createInitialGroundedState,
+  createDefaultProgress,
   GroundedState,
 } from '@grounded/shared';
 import { readLocalGroundedState } from './localAdapter';
-import { StorageAdapter } from './types';
+import { AuthResult, StorageAdapter } from './types';
 
 export function isSupabaseConfigured(): boolean {
   return Boolean(
@@ -14,7 +14,7 @@ export function isSupabaseConfigured(): boolean {
 }
 
 /**
- * Supabase adapter backed by a single personal profile snapshot + normalized tables.
+ * Supabase adapter backed by a single personal profile + normalized tables.
  * Falls back gracefully to localStorage if unauthenticated or offline so the UI never blocks.
  */
 export class SupabaseStorageAdapter implements StorageAdapter {
@@ -30,6 +30,51 @@ export class SupabaseStorageAdapter implements StorageAdapter {
     if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
       this.channel = new BroadcastChannel('grounded-sync');
     }
+  }
+
+  async getSessionEmail(): Promise<string | null> {
+    try {
+      const {
+        data: { session },
+      } = await this.client.auth.getSession();
+      return session?.user?.email ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  async signIn(email: string, password: string): Promise<AuthResult> {
+    const { error } = await this.client.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error) return { error: error.message };
+    return {};
+  }
+
+  async signUp(email: string, password: string): Promise<AuthResult> {
+    const { data, error } = await this.client.auth.signUp({
+      email: email.trim(),
+      password,
+    });
+    if (error) return { error: error.message };
+    if (!data.session) {
+      return { needsConfirmation: true };
+    }
+    return {};
+  }
+
+  async signOut(): Promise<void> {
+    await this.client.auth.signOut();
+  }
+
+  onAuthChange(cb: (email: string | null) => void): () => void {
+    const {
+      data: { subscription },
+    } = this.client.auth.onAuthStateChange((_event, session) => {
+      cb(session?.user?.email ?? null);
+    });
+    return () => subscription.unsubscribe();
   }
 
   async load(): Promise<GroundedState> {
@@ -61,13 +106,15 @@ export class SupabaseStorageAdapter implements StorageAdapter {
             .limit(100),
         ]);
 
-      const fallback = createInitialGroundedState();
+      // First device signing into a fresh cloud account: upload existing local habits & logs
       if (!profile && (!habits || habits.length === 0)) {
-        await this.save(fallback);
-        return fallback;
+        const localState = readLocalGroundedState();
+        await this.save(localState);
+        return localState;
       }
 
-      return {
+      const defaultProgress = createDefaultProgress();
+      const cloudState: GroundedState = {
         habits:
           habits?.map((h) => ({
             id: h.id,
@@ -86,7 +133,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
             archived: Boolean(h.archived),
             sortOrder: h.sort_order ?? 0,
             createdAt: h.created_at,
-          })) ?? fallback.habits,
+          })) ?? [],
         logs:
           logs?.map((l) => ({
             id: l.id,
@@ -106,6 +153,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
           })) ?? [],
         progress: profile
           ? {
+              ...defaultProgress,
               xp: profile.xp ?? 0,
               lowBatteryMode: Boolean(profile.low_battery_mode),
               relaxMode: Boolean(profile.relax_mode),
@@ -117,11 +165,23 @@ export class SupabaseStorageAdapter implements StorageAdapter {
               cooldownMinutes: profile.cooldown_minutes ?? 25,
               idleReturnMinutes: profile.idle_return_minutes ?? 10,
               apiToken: profile.api_token ?? '',
-              distractionRules: profile.distraction_rules ?? fallback.progress.distractionRules,
+              distractionRules:
+                Array.isArray(profile.distraction_rules) &&
+                profile.distraction_rules.length > 0
+                  ? profile.distraction_rules
+                  : defaultProgress.distractionRules,
             }
-          : fallback.progress,
+          : defaultProgress,
         updatedAt: new Date().toISOString(),
       };
+
+      // Mirror pulled cloud state to localStorage + BroadcastChannel so Electron HUD stays in sync
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('grounded_state_v1', JSON.stringify(cloudState));
+        this.channel?.postMessage({ type: 'state-updated', state: cloudState });
+      }
+
+      return cloudState;
     } catch {
       return readLocalGroundedState();
     }
@@ -157,6 +217,8 @@ export class SupabaseStorageAdapter implements StorageAdapter {
         updated_at: new Date().toISOString(),
       });
 
+      // Upsert habits and reconcile deletions
+      const habitIds = new Set(state.habits.map((h) => h.id));
       if (state.habits.length > 0) {
         await this.client.from('habits').upsert(
           state.habits.map((h) => ({
@@ -180,10 +242,27 @@ export class SupabaseStorageAdapter implements StorageAdapter {
           }))
         );
       }
+      const { data: existingHabits } = await this.client
+        .from('habits')
+        .select('id')
+        .eq('user_id', userId);
+      const removedHabitIds = (existingHabits || [])
+        .map((r) => r.id as string)
+        .filter((id) => !habitIds.has(id));
+      if (removedHabitIds.length > 0) {
+        await this.client
+          .from('habits')
+          .delete()
+          .eq('user_id', userId)
+          .in('id', removedHabitIds);
+      }
 
-      if (state.logs.length > 0) {
+      // Upsert logs and reconcile undone/removed logs
+      const activeLogs = state.logs.slice(0, 400);
+      const logIds = new Set(activeLogs.map((l) => l.id));
+      if (activeLogs.length > 0) {
         await this.client.from('habit_logs').upsert(
-          state.logs.slice(0, 120).map((l) => ({
+          activeLogs.map((l) => ({
             id: l.id,
             user_id: userId,
             habit_id: l.habitId,
@@ -195,10 +274,29 @@ export class SupabaseStorageAdapter implements StorageAdapter {
           }))
         );
       }
+      const { data: existingLogs } = await this.client
+        .from('habit_logs')
+        .select('id')
+        .eq('user_id', userId)
+        .order('completed_at', { ascending: false })
+        .limit(400);
+      const removedLogIds = (existingLogs || [])
+        .map((r) => r.id as string)
+        .filter((id) => !logIds.has(id));
+      if (removedLogIds.length > 0) {
+        await this.client
+          .from('habit_logs')
+          .delete()
+          .eq('user_id', userId)
+          .in('id', removedLogIds);
+      }
 
-      if (state.brainDump.length > 0) {
+      // Upsert brain dumps and reconcile deletions
+      const activeDumps = state.brainDump.slice(0, 100);
+      const dumpIds = new Set(activeDumps.map((d) => d.id));
+      if (activeDumps.length > 0) {
         await this.client.from('brain_dumps').upsert(
-          state.brainDump.slice(0, 60).map((d) => ({
+          activeDumps.map((d) => ({
             id: d.id,
             user_id: userId,
             text: d.text,
@@ -206,6 +304,20 @@ export class SupabaseStorageAdapter implements StorageAdapter {
             created_at: d.createdAt,
           }))
         );
+      }
+      const { data: existingDumps } = await this.client
+        .from('brain_dumps')
+        .select('id')
+        .eq('user_id', userId);
+      const removedDumpIds = (existingDumps || [])
+        .map((r) => r.id as string)
+        .filter((id) => !dumpIds.has(id));
+      if (removedDumpIds.length > 0) {
+        await this.client
+          .from('brain_dumps')
+          .delete()
+          .eq('user_id', userId)
+          .in('id', removedDumpIds);
       }
     } catch {
       // Local copy already persisted
@@ -220,25 +332,24 @@ export class SupabaseStorageAdapter implements StorageAdapter {
     };
     this.channel?.addEventListener('message', onBroadcast);
 
+    let reloadTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleReload = () => {
+      if (reloadTimer) clearTimeout(reloadTimer);
+      reloadTimer = setTimeout(() => {
+        this.load().then(onChange).catch(() => {});
+      }, 250);
+    };
+
     const rtChannel = this.client
       .channel('grounded-realtime')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'habit_logs' },
-        () => {
-          this.load().then(onChange).catch(() => {});
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'brain_dumps' },
-        () => {
-          this.load().then(onChange).catch(() => {});
-        }
-      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, scheduleReload)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'habits' }, scheduleReload)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'habit_logs' }, scheduleReload)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'brain_dumps' }, scheduleReload)
       .subscribe();
 
     return () => {
+      if (reloadTimer) clearTimeout(reloadTimer);
       this.channel?.removeEventListener('message', onBroadcast);
       this.client.removeChannel(rtChannel);
     };

@@ -2,7 +2,7 @@ import { LocalStorageAdapter } from './localAdapter';
 import { isSupabaseConfigured, SupabaseStorageAdapter } from './supabaseAdapter';
 import { StorageAdapter } from './types';
 
-export type { StorageAdapter, StorageMode } from './types';
+export type { AuthResult, StorageAdapter, StorageMode } from './types';
 
 let cachedAdapter: StorageAdapter | null = null;
 

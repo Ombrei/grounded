@@ -44,6 +44,7 @@ export default function HomeCockpitPage() {
   const {
     state,
     storageMode,
+    userEmail,
     levelInfo,
     overallMomentum,
     totalGraceShields,
@@ -92,9 +93,21 @@ export default function HomeCockpitPage() {
             <BucketIcon className="h-3.5 w-3.5" />
             <span>{meta.eyebrow}</span>
             <span style={{ color: 'var(--text-soft)' }}>·</span>
-            <span style={{ color: 'var(--text-soft)' }}>
-              {storageMode === 'supabase' ? 'Cloud Sync' : 'Local Mode'}
-            </span>
+            {storageMode === 'supabase' ? (
+              userEmail ? (
+                <span style={{ color: 'var(--sage)' }}>Cloud Synced</span>
+              ) : (
+                <Link
+                  href="/integrations"
+                  className="underline decoration-dotted underline-offset-4"
+                  style={{ color: 'var(--spark)' }}
+                >
+                  Sign in to sync
+                </Link>
+              )
+            ) : (
+              <span style={{ color: 'var(--text-soft)' }}>Local Mode</span>
+            )}
           </div>
           <h1
             className="font-display mt-2 text-3xl font-medium sm:text-4xl"

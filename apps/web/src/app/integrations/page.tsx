@@ -1,7 +1,18 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Bell, Check, Copy, Monitor, Plus, Smartphone, Trash2 } from 'lucide-react';
+import {
+  Bell,
+  Check,
+  Cloud,
+  Copy,
+  LogOut,
+  Monitor,
+  Plus,
+  RefreshCw,
+  Smartphone,
+  Trash2,
+} from 'lucide-react';
 import { DistractionRule } from '@grounded/shared';
 import { getDesktopBridge } from '@/lib/desktopBridge';
 import { generateScriptableWidgetCode } from '@/lib/server/scriptableTemplate';
@@ -19,13 +30,54 @@ function urlBase64ToUint8Array(base64String: string) {
 }
 
 export default function IntegrationsPage() {
-  const { state, storageMode, updateDesktopSettings } = useGrounded();
+  const {
+    state,
+    storageMode,
+    userEmail,
+    syncStatus,
+    lastSyncedAt,
+    updateDesktopSettings,
+    signInCloud,
+    signUpCloud,
+    signOutCloud,
+    syncCloudNow,
+  } = useGrounded();
   const [origin, setOrigin] = useState('https://your-grounded-app.vercel.app');
   const [pushStatus, setPushStatus] = useState<string>('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [newRuleLabel, setNewRuleLabel] = useState('');
   const [newRuleMatch, setNewRuleMatch] = useState('');
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [authMessage, setAuthMessage] = useState<string>('');
+  const [authBusy, setAuthBusy] = useState(false);
   const bridge = getDesktopBridge();
+
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || !password) return;
+    setAuthBusy(true);
+    setAuthMessage('');
+    try {
+      const res =
+        authMode === 'signin'
+          ? await signInCloud(email, password)
+          : await signUpCloud(email, password);
+      if (res.error) {
+        setAuthMessage(res.error);
+      } else if (res.needsConfirmation) {
+        setAuthMessage(
+          'Account created! Check your email for a confirmation link, or turn off "Confirm email" in Supabase Auth settings.'
+        );
+      } else {
+        setPassword('');
+        setAuthMessage('Connected! Your PC and iPhone will now sync automatically.');
+      }
+    } finally {
+      setAuthBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -125,7 +177,12 @@ export default function IntegrationsPage() {
           className="font-mono-num text-[11px] uppercase tracking-widest"
           style={{ color: 'var(--blue)' }}
         >
-          Always In Sight · {storageMode === 'supabase' ? 'Cloud Sync Active' : 'Local Mode'}
+          Always In Sight ·{' '}
+          {storageMode === 'supabase'
+            ? userEmail
+              ? `Cloud Synced (${userEmail})`
+              : 'Cloud Ready (Sign In Below)'
+            : 'Local Mode'}
         </div>
         <h1
           className="font-display mt-1 text-3xl font-medium"
@@ -134,6 +191,190 @@ export default function IntegrationsPage() {
           iPhone & Windows Integration
         </h1>
       </div>
+
+      {/* Cloud Sync Account (PC <-> iPhone) */}
+      <section
+        className="surface-card rounded-2xl p-5 space-y-4"
+        style={{
+          borderLeft: userEmail ? '3px solid var(--sage)' : '3px solid var(--blue)',
+        }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Cloud className="h-4 w-4" style={{ color: userEmail ? 'var(--sage)' : 'var(--blue)' }} />
+            <h2
+              className="font-display text-lg font-medium"
+              style={{ color: 'var(--text-main)' }}
+            >
+              Cloud Sync (PC ↔ iPhone)
+            </h2>
+          </div>
+          {userEmail && (
+            <span
+              className="font-mono-num text-[11px]"
+              style={{ color: 'var(--sage)' }}
+            >
+              {syncStatus === 'syncing'
+                ? 'Syncing...'
+                : lastSyncedAt
+                  ? `Synced · ${new Date(lastSyncedAt).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}`
+                  : 'Connected'}
+            </span>
+          )}
+        </div>
+
+        {storageMode !== 'supabase' ? (
+          <div
+            className="rounded-xl border p-4 text-xs space-y-1.5"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--surface-inset)',
+              color: 'var(--text-muted)',
+            }}
+          >
+            <div className="font-semibold" style={{ color: 'var(--text-main)' }}>
+              Running in Local Mode (Supabase keys not set yet)
+            </div>
+            <p>
+              To sync between Windows PC and iPhone: create a free project at Supabase, run the SQL
+              migrations in <code className="font-mono-num">supabase/migrations/</code>, add{' '}
+              <code className="font-mono-num">NEXT_PUBLIC_SUPABASE_URL</code>,{' '}
+              <code className="font-mono-num">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, and{' '}
+              <code className="font-mono-num">SUPABASE_SERVICE_ROLE_KEY</code> to Vercel Environment
+              Variables, and redeploy.
+            </p>
+          </div>
+        ) : userEmail ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              Signed in as <strong style={{ color: 'var(--text-main)' }}>{userEmail}</strong>. Sign
+              in with this same account on your iPhone PWA and Windows app to keep habits, XP, and
+              Break/Gaming mode synced in real time.
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => syncCloudNow()}
+                className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium"
+                style={{
+                  borderColor: 'var(--border-strong)',
+                  backgroundColor: 'var(--surface-inset)',
+                  color: 'var(--text-main)',
+                }}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                Sync Now
+              </button>
+              <button
+                type="button"
+                onClick={() => signOutCloud()}
+                className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--surface-inset)',
+                  color: 'var(--text-muted)',
+                }}
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sign Out
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleAuthSubmit} className="space-y-3">
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              Sign in with the same email & password on both your Windows PC app and iPhone PWA.
+              Signing in on your first device automatically uploads your current local habits.
+            </p>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('signin');
+                  setAuthMessage('');
+                }}
+                className="tactile-btn rounded-lg px-3 py-1.5 text-xs font-semibold"
+                style={{
+                  backgroundColor:
+                    authMode === 'signin' ? 'var(--blue-soft)' : 'var(--surface-inset)',
+                  color: authMode === 'signin' ? 'var(--blue)' : 'var(--text-muted)',
+                }}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('signup');
+                  setAuthMessage('');
+                }}
+                className="tactile-btn rounded-lg px-3 py-1.5 text-xs font-semibold"
+                style={{
+                  backgroundColor:
+                    authMode === 'signup' ? 'var(--blue-soft)' : 'var(--surface-inset)',
+                  color: authMode === 'signup' ? 'var(--blue)' : 'var(--text-muted)',
+                }}
+              >
+                Create Account
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email"
+                className="rounded-xl border px-3 py-2 text-xs outline-none"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--surface-inset)',
+                  color: 'var(--text-main)',
+                }}
+              />
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password (min 6 chars)"
+                className="rounded-xl border px-3 py-2 text-xs outline-none"
+                style={{
+                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--surface-inset)',
+                  color: 'var(--text-main)',
+                }}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="tactile-btn rounded-xl px-4 py-2 text-xs font-semibold"
+                style={{ backgroundColor: 'var(--sage)', color: 'var(--sage-ink)' }}
+              >
+                {authBusy
+                  ? 'Connecting...'
+                  : authMode === 'signin'
+                    ? 'Sign In & Sync'
+                    : 'Create Sync Account'}
+              </button>
+              {authMessage && (
+                <span className="text-xs" style={{ color: 'var(--text-main)' }}>
+                  {authMessage}
+                </span>
+              )}
+            </div>
+          </form>
+        )}
+      </section>
 
       {/* Windows PC Awareness & Distraction Rules */}
       <section className="surface-card rounded-2xl p-5 space-y-4">

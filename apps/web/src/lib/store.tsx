@@ -21,12 +21,17 @@ import {
 import { syncAppBadge } from './badge';
 import { getDesktopBridge } from './desktopBridge';
 import { playSoundCue } from './sound';
-import { getStorageAdapter, StorageMode } from './storage';
+import { AuthResult, getStorageAdapter, StorageMode } from './storage';
+
+export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'error';
 
 interface GroundedContextValue {
   state: GroundedState;
   loaded: boolean;
   storageMode: StorageMode;
+  userEmail: string | null;
+  syncStatus: SyncStatus;
+  lastSyncedAt: string | null;
   levelInfo: LevelInfo;
   overallMomentum: number;
   totalGraceShields: number;
@@ -58,6 +63,10 @@ interface GroundedContextValue {
     distractionRules?: DistractionRule[];
     apiToken?: string;
   }) => void;
+  signInCloud: (email: string, password: string) => Promise<AuthResult>;
+  signUpCloud: (email: string, password: string) => Promise<AuthResult>;
+  signOutCloud: () => Promise<void>;
+  syncCloudNow: () => Promise<void>;
 }
 
 const GroundedContext = createContext<GroundedContextValue | null>(null);
@@ -73,6 +82,9 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<GroundedState>(() => createInitialGroundedState());
   const [loaded, setLoaded] = useState(false);
   const [storageMode, setStorageMode] = useState<StorageMode>('local');
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [burstCounter, setBurstCounter] = useState(0);
   const [levelUpBanner, setLevelUpBanner] = useState<LevelInfo | null>(null);
   const [justStartHabit, setJustStartHabit] = useState<Habit | null>(null);
@@ -82,22 +94,86 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     setStorageMode(adapter.mode);
 
     let active = true;
-    adapter.load().then((loadedState) => {
-      if (!active) return;
-      setState(loadedState);
-      setLoaded(true);
-    });
+    const refreshFromAdapter = async () => {
+      try {
+        if (adapter.getSessionEmail) {
+          const email = await adapter.getSessionEmail();
+          if (active) setUserEmail(email);
+        }
+        const loadedState = await adapter.load();
+        if (!active) return;
+        setState(loadedState);
+        setLoaded(true);
+        if (adapter.mode === 'supabase') {
+          setSyncStatus('synced');
+          setLastSyncedAt(new Date().toISOString());
+        }
+      } catch {
+        if (active) setSyncStatus('error');
+      }
+    };
+
+    refreshFromAdapter();
 
     const unsub = adapter.subscribe((remoteState) => {
       if (!active) return;
       setState(remoteState);
+      if (adapter.mode === 'supabase') {
+        setSyncStatus('synced');
+        setLastSyncedAt(new Date().toISOString());
+      }
     });
+
+    const unsubAuth = adapter.onAuthChange
+      ? adapter.onAuthChange((email) => {
+          if (!active) return;
+          setUserEmail(email);
+          if (email) {
+            refreshFromAdapter();
+          } else {
+            setSyncStatus('idle');
+          }
+        })
+      : () => {};
 
     return () => {
       active = false;
       unsub();
+      unsubAuth();
     };
   }, []);
+
+  const syncCloudNow = useCallback(async () => {
+    const adapter = getStorageAdapter();
+    if (adapter.mode !== 'supabase' || !userEmail) return;
+    setSyncStatus('syncing');
+    try {
+      const fresh = await adapter.load();
+      setState(fresh);
+      setSyncStatus('synced');
+      setLastSyncedAt(new Date().toISOString());
+    } catch {
+      setSyncStatus('error');
+    }
+  }, [userEmail]);
+
+  useEffect(() => {
+    if (storageMode !== 'supabase' || !userEmail) return;
+    const onFocus = () => {
+      syncCloudNow().catch(() => {});
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncCloudNow().catch(() => {});
+      }
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [storageMode, userEmail, syncCloudNow]);
 
   useEffect(() => {
     const bridge = getDesktopBridge();
@@ -140,13 +216,32 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     }
   }, [state.progress.activeTheme]);
 
-  const commit = useCallback((updater: (prev: GroundedState) => GroundedState) => {
-    setState((prev) => {
-      const next = updater(prev);
-      getStorageAdapter().save(next).catch(() => {});
-      return next;
-    });
-  }, []);
+  const commit = useCallback(
+    (updater: (prev: GroundedState) => GroundedState) => {
+      setState((prev) => {
+        const next = updater(prev);
+        const adapter = getStorageAdapter();
+        if (adapter.mode === 'supabase' && userEmail) {
+          setSyncStatus('syncing');
+        }
+        adapter
+          .save(next)
+          .then(() => {
+            if (adapter.mode === 'supabase' && userEmail) {
+              setSyncStatus('synced');
+              setLastSyncedAt(new Date().toISOString());
+            }
+          })
+          .catch(() => {
+            if (adapter.mode === 'supabase' && userEmail) {
+              setSyncStatus('error');
+            }
+          });
+        return next;
+      });
+    },
+    [userEmail]
+  );
 
   const partition = useMemo(
     () => partitionFocusHabits(state.habits, state.logs),
@@ -386,6 +481,54 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     [commit]
   );
 
+  const signInCloud = useCallback(async (email: string, password: string) => {
+    const adapter = getStorageAdapter();
+    if (!adapter.signIn) return { error: 'Cloud sync is not configured.' };
+    setSyncStatus('syncing');
+    const res = await adapter.signIn(email, password);
+    if (res.error) {
+      setSyncStatus('error');
+      return res;
+    }
+    const fresh = await adapter.load();
+    setState(fresh);
+    setUserEmail(email.trim());
+    setSyncStatus('synced');
+    setLastSyncedAt(new Date().toISOString());
+    return {};
+  }, []);
+
+  const signUpCloud = useCallback(async (email: string, password: string) => {
+    const adapter = getStorageAdapter();
+    if (!adapter.signUp) return { error: 'Cloud sync is not configured.' };
+    setSyncStatus('syncing');
+    const res = await adapter.signUp(email, password);
+    if (res.error) {
+      setSyncStatus('error');
+      return res;
+    }
+    if (res.needsConfirmation) {
+      setSyncStatus('idle');
+      return res;
+    }
+    const fresh = await adapter.load();
+    setState(fresh);
+    setUserEmail(email.trim());
+    setSyncStatus('synced');
+    setLastSyncedAt(new Date().toISOString());
+    return {};
+  }, []);
+
+  const signOutCloud = useCallback(async () => {
+    const adapter = getStorageAdapter();
+    if (adapter.signOut) {
+      await adapter.signOut();
+    }
+    setUserEmail(null);
+    setSyncStatus('idle');
+    setLastSyncedAt(null);
+  }, []);
+
   const levelInfo = useMemo(() => getLevelInfo(state.progress.xp), [state.progress.xp]);
   const momentum = useMemo(
     () => computeOverallMomentum(state.habits, state.logs),
@@ -396,6 +539,9 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     state,
     loaded,
     storageMode,
+    userEmail,
+    syncStatus,
+    lastSyncedAt,
     levelInfo,
     overallMomentum: momentum.score,
     totalGraceShields: momentum.totalGraceShields,
@@ -420,6 +566,10 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     toggleBrainDumpDone,
     removeBrainDump,
     updateDesktopSettings,
+    signInCloud,
+    signUpCloud,
+    signOutCloud,
+    syncCloudNow,
   };
 
   return <GroundedContext.Provider value={value}>{children}</GroundedContext.Provider>;
