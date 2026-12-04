@@ -3,24 +3,38 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CheckSquare, LayoutDashboard, Palette, Smartphone, Sparkles, X } from 'lucide-react';
+import {
+  CheckSquare,
+  LayoutDashboard,
+  Monitor,
+  Palette,
+  Smartphone,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import { useDevicePlatform } from '@/lib/platform';
 import { useGrounded } from '@/lib/store';
 import { JustStartModal } from './JustStartModal';
 import { ParticleBurst } from './ParticleBurst';
 
 const CHROME_HIDDEN_ROUTES = ['/hud', '/checkin', '/nudge'];
 
-const NAV_ITEMS = [
-  { href: '/', label: 'Right Now', icon: LayoutDashboard },
-  { href: '/habits', label: 'Habits', icon: CheckSquare },
-  { href: '/themes', label: 'Rewards', icon: Palette },
-  { href: '/integrations', label: 'iOS & PC', icon: Smartphone },
-];
-
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { platform } = useDevicePlatform();
   const { burstCounter, levelUpBanner, dismissLevelUpBanner } = useGrounded();
   const hideChrome = CHROME_HIDDEN_ROUTES.some((r) => pathname?.startsWith(r));
+
+  const navItems = [
+    { href: '/', label: 'Right Now', icon: LayoutDashboard },
+    { href: '/habits', label: 'Habits', icon: CheckSquare },
+    { href: '/themes', label: 'Rewards', icon: Palette },
+    {
+      href: '/integrations',
+      label: platform === 'ios' ? 'iPhone' : 'Desktop',
+      icon: platform === 'ios' ? Smartphone : Monitor,
+    },
+  ];
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
@@ -86,7 +100,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
 
             <nav className="hidden items-center gap-6 sm:flex">
-              {NAV_ITEMS.map(({ href, label }) => {
+              {navItems.map(({ href, label }) => {
                 const active = pathname === href;
                 return (
                   <Link
@@ -119,7 +133,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             backgroundColor: 'var(--surface-hud)',
           }}
         >
-          {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          {navItems.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;
             return (
               <Link

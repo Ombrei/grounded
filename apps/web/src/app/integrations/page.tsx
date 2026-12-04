@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { DistractionRule } from '@grounded/shared';
 import { getDesktopBridge } from '@/lib/desktopBridge';
+import { DevicePlatform, useDevicePlatform } from '@/lib/platform';
 import { generateScriptableWidgetCode } from '@/lib/server/scriptableTemplate';
 import { useGrounded } from '@/lib/store';
 
@@ -52,6 +53,9 @@ export default function IntegrationsPage() {
   const [password, setPassword] = useState('');
   const [authMessage, setAuthMessage] = useState<string>('');
   const [authBusy, setAuthBusy] = useState(false);
+  const [viewOverride, setViewOverride] = useState<'auto' | DevicePlatform>('auto');
+  const { platform, isStandalonePwa } = useDevicePlatform();
+  const activeView: DevicePlatform = viewOverride === 'auto' ? platform : viewOverride;
   const bridge = getDesktopBridge();
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -188,7 +192,7 @@ export default function IntegrationsPage() {
           className="font-display mt-1 text-3xl font-medium"
           style={{ color: 'var(--text-main)' }}
         >
-          iPhone & Windows Integration
+          {activeView === 'ios' ? 'iPhone Setup & Sync' : 'Desktop Setup & Sync'}
         </h1>
       </div>
 
@@ -377,6 +381,7 @@ export default function IntegrationsPage() {
       </section>
 
       {/* Windows PC Awareness & Distraction Rules */}
+      {activeView === 'desktop' && (
       <section className="surface-card rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -623,26 +628,41 @@ export default function IntegrationsPage() {
           </form>
         </div>
       </section>
+      )}
 
       {/* iOS PWA + Push Notifications */}
+      {activeView === 'ios' && (
+      <>
       <section className="surface-card rounded-2xl p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <Smartphone className="h-4 w-4" style={{ color: 'var(--sage)' }} />
-          <h2
-            className="font-display text-lg font-medium"
-            style={{ color: 'var(--text-main)' }}
-          >
-            iPhone Home Screen PWA & Push
-          </h2>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Smartphone className="h-4 w-4" style={{ color: 'var(--sage)' }} />
+            <h2
+              className="font-display text-lg font-medium"
+              style={{ color: 'var(--text-main)' }}
+            >
+              {isStandalonePwa ? 'iPhone Push & App Badge' : 'iPhone Home Screen PWA & Push'}
+            </h2>
+          </div>
+          {isStandalonePwa && (
+            <span
+              className="font-mono-num text-[11px]"
+              style={{ color: 'var(--sage)' }}
+            >
+              Installed on Home Screen
+            </span>
+          )}
         </div>
-        <ol
-          className="list-decimal space-y-1.5 pl-5 text-xs"
-          style={{ color: 'var(--text-muted)' }}
-        >
-          <li>Open your deployed Vercel HTTPS URL in Safari on iPhone.</li>
-          <li>Tap Share and choose Add to Home Screen.</li>
-          <li>Open Grounded from your Home Screen icon and enable push below.</li>
-        </ol>
+        {!isStandalonePwa && (
+          <ol
+            className="list-decimal space-y-1.5 pl-5 text-xs"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            <li>Open your deployed Vercel HTTPS URL in Safari on iPhone.</li>
+            <li>Tap Share and choose Add to Home Screen.</li>
+            <li>Open Grounded from your Home Screen icon and enable push below.</li>
+          </ol>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={handleEnablePush}
@@ -773,6 +793,35 @@ export default function IntegrationsPage() {
           {scriptableCode}
         </pre>
       </section>
+      </>
+      )}
+
+      {/* Quiet Device Switcher */}
+      <div
+        className="flex items-center justify-center border-t pt-4 text-xs"
+        style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-soft)' }}
+      >
+        {viewOverride === 'auto' ? (
+          <button
+            type="button"
+            onClick={() => setViewOverride(platform === 'ios' ? 'desktop' : 'ios')}
+            className="underline decoration-dotted underline-offset-4 hover:opacity-80"
+          >
+            {platform === 'ios'
+              ? 'Need Windows Desktop settings?'
+              : 'Need iPhone setup, Shortcuts, or Scriptable widget?'}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setViewOverride('auto')}
+            className="underline decoration-dotted underline-offset-4 hover:opacity-80"
+          >
+            Viewing {activeView === 'ios' ? 'iPhone' : 'Windows Desktop'} settings · Back to{' '}
+            {platform === 'ios' ? 'iPhone' : 'Desktop'}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
