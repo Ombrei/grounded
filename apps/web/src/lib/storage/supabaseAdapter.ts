@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import {
+  createDefaultFocusTimer,
   createDefaultProgress,
   GroundedState,
 } from '@grounded/shared';
@@ -87,7 +88,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
     }
 
     const userId = session.user.id;
-    const [profileRes, habitsRes, logsRes, dumpsRes] = await Promise.all([
+    const [profileRes, habitsRes, logsRes, dumpsRes, focusRes] = await Promise.all([
       this.client.from('profiles').select('*').eq('id', userId).maybeSingle(),
       this.client.from('habits').select('*').eq('user_id', userId).order('sort_order'),
       this.client
@@ -102,6 +103,12 @@ export class SupabaseStorageAdapter implements StorageAdapter {
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(100),
+      this.client
+        .from('focus_sessions')
+        .select('*')
+        .eq('user_id', userId)
+        .order('completed_at', { ascending: false })
+        .limit(120),
     ]);
 
     const firstError =
@@ -114,6 +121,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
     const habits = habitsRes.data;
     const logs = logsRes.data;
     const dumps = dumpsRes.data;
+    const focusRows = focusRes.error ? null : focusRes.data;
 
     // First device signing into a fresh cloud account: upload existing local habits & logs
     if (!profile && (!habits || habits.length === 0)) {
@@ -123,6 +131,8 @@ export class SupabaseStorageAdapter implements StorageAdapter {
     }
 
     const defaultProgress = createDefaultProgress();
+    const defaultTimer = createDefaultFocusTimer();
+    const localSnapshot = readLocalGroundedState();
     const cloudState: GroundedState = {
       habits:
         habits?.map((h) => ({
@@ -181,6 +191,21 @@ export class SupabaseStorageAdapter implements StorageAdapter {
                 : defaultProgress.distractionRules,
           }
         : defaultProgress,
+      focusTimer:
+        profile && profile.focus_timer
+          ? { ...defaultTimer, ...profile.focus_timer }
+          : localSnapshot.focusTimer ?? defaultTimer,
+      focusSessions: focusRows
+        ? focusRows.map((s) => ({
+            id: s.id,
+            dateKey: s.date_key,
+            intention: s.intention ?? '',
+            durationMinutes: s.duration_minutes ?? 25,
+            linkedHabitId: s.linked_habit_id ?? null,
+            xpEarned: s.xp_earned ?? 0,
+            completedAt: s.completed_at,
+          }))
+        : localSnapshot.focusSessions ?? [],
       updatedAt: new Date().toISOString(),
     };
 
@@ -224,13 +249,15 @@ export class SupabaseStorageAdapter implements StorageAdapter {
       relax_started_at: state.progress.relaxStartedAt,
       relax_interval_minutes: state.progress.relaxIntervalMinutes,
       auto_detect_fullscreen_games: state.progress.autoDetectFullscreenGames,
+      focus_timer: state.focusTimer,
     });
 
     if (profileErr) {
-      // Fallback cleanly if 002_relax_mode.sql hasn't been executed in Supabase yet
-      const isMissingCol = /relax_mode|auto_detect_fullscreen_games|column/i.test(
-        profileErr.message
-      );
+      // Fallback cleanly if 002_relax_mode.sql or 004_focus_timer.sql hasn't been executed yet
+      const isMissingCol =
+        /relax_mode|auto_detect_fullscreen_games|focus_timer|column/i.test(
+          profileErr.message
+        );
       if (isMissingCol) {
         const { error: fallbackErr } = await this.client
           .from('profiles')
@@ -360,6 +387,23 @@ export class SupabaseStorageAdapter implements StorageAdapter {
         .in('id', removedDumpIds);
       if (error) throw new Error(`Brain dump delete failed: ${error.message}`);
     }
+
+    // Upsert study focus sessions (non-blocking if 004_focus_timer.sql isn't applied yet)
+    const activeSessions = (state.focusSessions || []).slice(0, 120);
+    if (activeSessions.length > 0) {
+      await this.client.from('focus_sessions').upsert(
+        activeSessions.map((s) => ({
+          id: s.id,
+          user_id: userId,
+          date_key: s.dateKey,
+          intention: s.intention,
+          duration_minutes: s.durationMinutes,
+          linked_habit_id: s.linkedHabitId,
+          xp_earned: s.xpEarned,
+          completed_at: s.completedAt,
+        }))
+      );
+    }
   }
 
   async pushToCloud(state: GroundedState) {
@@ -407,6 +451,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'habits' }, scheduleReload)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'habit_logs' }, scheduleReload)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'brain_dumps' }, scheduleReload)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'focus_sessions' }, scheduleReload)
       .subscribe();
 
     return () => {

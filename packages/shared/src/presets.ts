@@ -1,3 +1,4 @@
+import { createDefaultFocusTimer } from './focus';
 import { DistractionRule, GroundedState, Habit, UserProgress } from './types';
 
 export const DEFAULT_DISTRACTION_RULES: DistractionRule[] = [
@@ -131,6 +132,8 @@ export function createInitialGroundedState(): GroundedState {
       },
     ],
     progress: createDefaultProgress(),
+    focusTimer: createDefaultFocusTimer(),
+    focusSessions: [],
     updatedAt: now,
   };
 }

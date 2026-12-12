@@ -21,6 +21,45 @@ export type SoundPackId =
   | 'zen-bell'
   | 'silent';
 
+export type AmbientSoundId = 'none' | 'brown-noise' | 'soft-rain' | 'warm-drone';
+
+export type FocusPhase = 'idle' | 'focus' | 'awaiting_break' | 'break' | 'break_done';
+
+export interface FocusSubStep {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export interface ActiveFocusTimer {
+  phase: FocusPhase;
+  intention: string;
+  subSteps: FocusSubStep[];
+  focusMinutes: number;
+  breakMinutes: number;
+  /** Target wall-clock ISO timestamp when running */
+  targetEndsAt: string | null;
+  /** Remaining seconds when paused or idle */
+  remainingSeconds: number;
+  isPaused: boolean;
+  /** Total focus minutes accumulated in the current sprint (including +10m extensions) */
+  accumulatedFocusMinutes: number;
+  linkedHabitId: string | null;
+  allowYoutube: boolean;
+  ambientSound: AmbientSoundId;
+  ambientVolume: number;
+}
+
+export interface FocusSession {
+  id: string;
+  dateKey: string;
+  intention: string;
+  durationMinutes: number;
+  linkedHabitId: string | null;
+  xpEarned: number;
+  completedAt: string;
+}
+
 export interface Habit {
   id: string;
   title: string;
@@ -94,6 +133,8 @@ export interface GroundedState {
   logs: HabitLog[];
   brainDump: BrainDumpItem[];
   progress: UserProgress;
+  focusTimer: ActiveFocusTimer;
+  focusSessions: FocusSession[];
   updatedAt: string;
 }
 

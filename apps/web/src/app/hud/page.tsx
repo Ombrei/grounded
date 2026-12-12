@@ -8,9 +8,11 @@ import {
   ChevronUp,
   ExternalLink,
   Gamepad2,
+  Pause,
   Pin,
   Play,
   Plus,
+  Timer,
 } from 'lucide-react';
 import { getDesktopBridge } from '@/lib/desktopBridge';
 import { useGrounded } from '@/lib/store';
@@ -21,12 +23,21 @@ export default function FloatingHudPage() {
     overallMomentum,
     rightNowHabits,
     currentBucket,
+    focusRemainingSeconds,
     logHabit,
     toggleLowBatteryMode,
     toggleRelaxMode,
     setJustStartHabit,
     addBrainDump,
+    pauseFocusTimer,
+    resumeFocusTimer,
+    extendFocusTimer,
   } = useGrounded();
+
+  const timer = state.focusTimer;
+  const hudTimerVisible = timer && timer.phase !== 'idle';
+  const hudClockMins = String(Math.floor(Math.max(0, focusRemainingSeconds) / 60)).padStart(2, '0');
+  const hudClockSecs = String(Math.max(0, focusRemainingSeconds) % 60).padStart(2, '0');
 
   const [collapsed, setCollapsed] = useState(false);
   const [pinned, setPinned] = useState(true);
@@ -51,11 +62,11 @@ export default function FloatingHudPage() {
     }
   };
 
-  const handleOpenMain = async () => {
+  const handleOpenMain = async (route = '/') => {
     if (bridge) {
-      await bridge.openMainApp('/');
+      await bridge.openMainApp(route);
     } else {
-      window.open('/', '_blank');
+      window.open(route, '_blank');
     }
   };
 
@@ -135,7 +146,18 @@ export default function FloatingHudPage() {
               <Pin className="h-3.5 w-3.5" />
             </button>
             <button
-              onClick={handleOpenMain}
+              onClick={() => handleOpenMain('/focus')}
+              title="Open Study / Focus Timer"
+              className="rounded-lg p-1.5"
+              style={{
+                backgroundColor: hudTimerVisible ? 'var(--sage-soft)' : 'transparent',
+                color: hudTimerVisible ? 'var(--sage)' : 'var(--text-muted)',
+              }}
+            >
+              <Timer className="h-3.5 w-3.5" />
+            </button>
+            <button
+              onClick={() => handleOpenMain('/')}
               title="Open Full Cockpit"
               className="rounded-lg p-1.5"
               style={{ color: 'var(--text-muted)' }}
@@ -159,6 +181,71 @@ export default function FloatingHudPage() {
 
         {!collapsed && (
           <>
+            {/* Compact Active Study Timer Strip */}
+            {hudTimerVisible && (
+              <div
+                className="mb-2 flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2"
+                style={{
+                  borderColor:
+                    timer.phase === 'break' ? 'var(--blue)' : 'var(--sage)',
+                  backgroundColor:
+                    timer.phase === 'break' ? 'var(--blue-soft)' : 'var(--sage-soft)',
+                }}
+              >
+                <button
+                  onClick={() => handleOpenMain('/focus')}
+                  className="min-w-0 flex-1 text-left"
+                >
+                  <div
+                    className="font-mono-num text-[11px] font-semibold"
+                    style={{
+                      color: timer.phase === 'break' ? 'var(--blue)' : 'var(--sage)',
+                    }}
+                  >
+                    {timer.phase === 'awaiting_break'
+                      ? 'Sprint Done'
+                      : timer.phase === 'break_done'
+                        ? 'Break Done'
+                        : `${timer.phase === 'break' ? 'Break' : 'Study'} · ${hudClockMins}:${hudClockSecs}`}
+                  </div>
+                  <div
+                    className="truncate text-[11px]"
+                    style={{ color: 'var(--text-main)' }}
+                  >
+                    {timer.intention || 'Focus sprint'}
+                  </div>
+                </button>
+                <div className="flex shrink-0 items-center gap-1">
+                  {timer.phase === 'awaiting_break' ? (
+                    <button
+                      onClick={() => extendFocusTimer(10)}
+                      title="+10m I'm in the zone"
+                      className="tactile-btn rounded-lg px-2 py-1 text-[10px] font-semibold"
+                      style={{ backgroundColor: 'var(--spark)', color: 'var(--spark-ink)' }}
+                    >
+                      +10m
+                    </button>
+                  ) : (timer.phase === 'focus' || timer.phase === 'break') ? (
+                    <button
+                      onClick={() => (timer.isPaused ? resumeFocusTimer() : pauseFocusTimer())}
+                      title={timer.isPaused ? 'Resume' : 'Pause'}
+                      className="tactile-btn rounded-lg p-1.5"
+                      style={{
+                        backgroundColor: 'var(--surface-1)',
+                        color: 'var(--text-main)',
+                      }}
+                    >
+                      {timer.isPaused ? (
+                        <Play className="h-3 w-3" />
+                      ) : (
+                        <Pause className="h-3 w-3" />
+                      )}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            )}
+
             {/* Top 3 Right Now Habits */}
             <div className="mt-1 flex-1 space-y-2 overflow-y-auto pr-0.5">
               {rightNowHabits.length === 0 ? (

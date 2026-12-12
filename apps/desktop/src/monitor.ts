@@ -85,6 +85,8 @@ export class AwarenessMonitor {
   private fullscreenSince: number | null = null;
   private nonFullscreenSince: number | null = null;
   private autoEnteredRelax = false;
+  private studyShieldActive = false;
+  private studyAllowYoutube = false;
   private latestSample: ActiveWindowSample = {
     processName: '',
     windowTitle: '',
@@ -137,6 +139,11 @@ export class AwarenessMonitor {
       this.lastBreakNudgeAt = 0;
       this.autoEnteredRelax = false;
     }
+  }
+
+  setStudyShield(active: boolean, allowYoutube: boolean): void {
+    this.studyShieldActive = active;
+    this.studyAllowYoutube = allowYoutube;
   }
 
   isCurrentlyFullscreen(): boolean {
@@ -230,7 +237,10 @@ export class AwarenessMonitor {
     }
 
     if (this.isPausedByContext()) return;
-    const cooldownMs = Math.max(5, cfg.cooldownMinutes) * 60_000;
+    const cooldownMinutes = this.studyShieldActive
+      ? Math.min(3, Math.max(1, cfg.cooldownMinutes))
+      : Math.max(5, cfg.cooldownMinutes);
+    const cooldownMs = cooldownMinutes * 60_000;
     if (now - this.lastNudgeAt < cooldownMs) return;
 
     const haystack = `${sample.processName} ${sample.windowTitle}`.toLowerCase();
@@ -238,12 +248,22 @@ export class AwarenessMonitor {
 
     for (const rule of cfg.distractionRules) {
       if (!rule.enabled || !rule.match.trim()) continue;
+      if (
+        this.studyShieldActive &&
+        this.studyAllowYoutube &&
+        rule.match.toLowerCase().includes('youtube')
+      ) {
+        continue;
+      }
       if (haystack.includes(rule.match.toLowerCase())) {
         const prevRuleAt = this.lastRuleNudgeAt.get(rule.id) ?? 0;
         if (now - prevRuleAt < cooldownMs) continue;
         this.lastNudgeAt = now;
         this.lastRuleNudgeAt.set(rule.id, now);
-        this.callbacks.onNudgeDue('distraction', rule.label);
+        const label = this.studyShieldActive
+          ? `${rule.label} (Study Shield)`
+          : rule.label;
+        this.callbacks.onNudgeDue('distraction', label);
         break;
       }
     }

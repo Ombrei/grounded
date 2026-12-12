@@ -1,13 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  computeFocusRemainingSeconds,
+  computeFocusXp,
   computeHabitMomentum,
   computeOverallMomentum,
   computeXpForLog,
+  createDefaultFocusTimer,
   getCurrentTimeBucket,
   getLevelInfo,
   getLocalDateKey,
   getRelaxStatus,
+  getTodayFocusSummary,
   getWeeklyProgress,
   isHabitDueOnDate,
   partitionFocusHabits,
@@ -154,4 +158,63 @@ test('getRelaxStatus computes elapsed minutes and next hourly nudge countdown', 
     elapsedMinutes: 75,
     nextNudgeInMinutes: 45,
   });
+});
+
+test('focus timer helpers compute remaining seconds, XP, and daily summary', () => {
+  const base = createDefaultFocusTimer();
+  assert.equal(computeFocusRemainingSeconds(base), 25 * 60);
+
+  const now = new Date('2026-12-12T10:00:00.000Z');
+  const running = {
+    ...base,
+    phase: 'focus' as const,
+    targetEndsAt: new Date(now.getTime() + 90_000).toISOString(),
+    remainingSeconds: 25 * 60,
+    isPaused: false,
+  };
+  assert.equal(computeFocusRemainingSeconds(running, now), 90);
+
+  const paused = {
+    ...running,
+    isPaused: true,
+    remainingSeconds: 420,
+  };
+  assert.equal(computeFocusRemainingSeconds(paused, now), 420);
+
+  assert.equal(computeFocusXp(25), 30);
+  assert.equal(computeFocusXp(5), 10);
+
+  const summary = getTodayFocusSummary(
+    [
+      {
+        id: 'fs-1',
+        dateKey: '2026-12-12',
+        intention: 'Bio notes',
+        durationMinutes: 25,
+        linkedHabitId: null,
+        xpEarned: 30,
+        completedAt: '2026-12-12T10:25:00.000Z',
+      },
+      {
+        id: 'fs-2',
+        dateKey: '2026-12-12',
+        intention: 'Math set',
+        durationMinutes: 35,
+        linkedHabitId: null,
+        xpEarned: 42,
+        completedAt: '2026-12-12T11:10:00.000Z',
+      },
+      {
+        id: 'fs-old',
+        dateKey: '2026-12-11',
+        intention: 'Yesterday',
+        durationMinutes: 45,
+        linkedHabitId: null,
+        xpEarned: 54,
+        completedAt: '2026-12-11T15:00:00.000Z',
+      },
+    ],
+    '2026-12-12'
+  );
+  assert.deepEqual(summary, { totalMinutes: 60, sessionCount: 2 });
 });

@@ -1,4 +1,5 @@
 import {
+  createDefaultFocusTimer,
   createDefaultProgress,
   createInitialGroundedState,
   GroundedState,
@@ -27,6 +28,13 @@ export function readLocalGroundedState(): GroundedState {
       ...createDefaultProgress(),
       ...parsed.progress,
     };
+    parsed.focusTimer = {
+      ...createDefaultFocusTimer(),
+      ...(parsed.focusTimer || {}),
+    };
+    if (!Array.isArray(parsed.focusSessions)) {
+      parsed.focusSessions = [];
+    }
     return parsed;
   } catch {
     return createInitialGroundedState();

@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('groundedDesktop', {
     ipcRenderer.invoke('desktop:update-config', patch),
   setRelaxMode: (enabled: boolean, intervalMinutes?: number) =>
     ipcRenderer.invoke('desktop:set-relax-mode', enabled, intervalMinutes),
+  setStudyShield: (active: boolean, allowYoutube: boolean) =>
+    ipcRenderer.invoke('desktop:set-study-shield', active, allowYoutube),
   toggleHudCollapse: (collapsed?: boolean) =>
     ipcRenderer.invoke('desktop:toggle-hud-collapse', collapsed),
   toggleAlwaysOnTop: () => ipcRenderer.invoke('desktop:toggle-always-on-top'),

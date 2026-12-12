@@ -19,6 +19,7 @@ export interface GroundedDesktopBridge {
   getConfig: () => Promise<DesktopConfigPayload>;
   updateConfig: (patch: Partial<DesktopConfigPayload>) => Promise<DesktopConfigPayload>;
   setRelaxMode: (enabled: boolean, intervalMinutes?: number) => Promise<DesktopConfigPayload>;
+  setStudyShield: (active: boolean, allowYoutube: boolean) => Promise<void>;
   toggleHudCollapse: (collapsed?: boolean) => Promise<boolean>;
   toggleAlwaysOnTop: () => Promise<boolean>;
   openMainApp: (route?: string) => Promise<void>;

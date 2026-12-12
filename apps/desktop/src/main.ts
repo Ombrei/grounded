@@ -89,6 +89,10 @@ function rebuildTrayMenu() {
       label: 'Open Full Cockpit',
       click: () => windows.openMainWindow('/'),
     },
+    {
+      label: 'Open Study / Focus Timer',
+      click: () => windows.openMainWindow('/focus'),
+    },
     { type: 'separator' },
     {
       label: `Break / Gaming Mode (${config.relaxIntervalMinutes || 60}m nudges)`,
@@ -229,6 +233,13 @@ ipcMain.handle(
   'desktop:set-relax-mode',
   (_ev, enabled: boolean, intervalMinutes?: number) =>
     setRelaxMode(enabled, intervalMinutes, false)
+);
+
+ipcMain.handle(
+  'desktop:set-study-shield',
+  (_ev, active: boolean, allowYoutube: boolean) => {
+    monitor.setStudyShield(Boolean(active), Boolean(allowYoutube));
+  }
 );
 
 ipcMain.handle('desktop:toggle-hud-collapse', (_ev, collapsed?: boolean) =>

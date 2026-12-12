@@ -2,12 +2,17 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  ActiveFocusTimer,
   BrainDumpItem,
   CompletionLevel,
+  computeFocusRemainingSeconds,
+  computeFocusXp,
   computeOverallMomentum,
   computeXpForLog,
+  createDefaultFocusTimer,
   createInitialGroundedState,
   DistractionRule,
+  FocusSession,
   getLevelInfo,
   getLocalDateKey,
   GroundedState,
@@ -18,6 +23,7 @@ import {
   SoundPackId,
   ThemeId,
 } from '@grounded/shared';
+import { ambientAudio } from './ambientAudio';
 import { syncAppBadge } from './badge';
 import { getDesktopBridge } from './desktopBridge';
 import { playSoundCue } from './sound';
@@ -69,6 +75,31 @@ interface GroundedContextValue {
   signOutCloud: () => Promise<void>;
   syncCloudNow: () => Promise<void>;
   pushLocalToCloud: () => Promise<string>;
+  focusRemainingSeconds: number;
+  startFocusTimer: (opts?: { focusMinutes?: number; breakMinutes?: number }) => void;
+  pauseFocusTimer: () => void;
+  resumeFocusTimer: () => void;
+  resetFocusTimer: () => void;
+  extendFocusTimer: (extraMinutes?: number) => void;
+  startFocusBreak: (breakMinutes?: number) => void;
+  completeFocusSprint: () => void;
+  updateFocusDraft: (
+    patch: Partial<
+      Pick<
+        ActiveFocusTimer,
+        | 'intention'
+        | 'focusMinutes'
+        | 'breakMinutes'
+        | 'linkedHabitId'
+        | 'allowYoutube'
+        | 'ambientSound'
+        | 'ambientVolume'
+      >
+    >
+  ) => void;
+  addFocusSubStep: (text: string) => void;
+  toggleFocusSubStep: (id: string) => void;
+  removeFocusSubStep: (id: string) => void;
 }
 
 const GroundedContext = createContext<GroundedContextValue | null>(null);
@@ -91,6 +122,7 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
   const [burstCounter, setBurstCounter] = useState(0);
   const [levelUpBanner, setLevelUpBanner] = useState<LevelInfo | null>(null);
   const [justStartHabit, setJustStartHabit] = useState<Habit | null>(null);
+  const [focusRemainingSeconds, setFocusRemainingSeconds] = useState(() => 25 * 60);
 
   useEffect(() => {
     const adapter = getStorageAdapter();
@@ -258,6 +290,74 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     },
     [userEmail]
   );
+
+  // Keep live countdown & end-of-phase transitions synced with wall-clock targetEndsAt
+  useEffect(() => {
+    const timer = state.focusTimer || createDefaultFocusTimer();
+    const updateTick = () => {
+      const rem = computeFocusRemainingSeconds(timer);
+      setFocusRemainingSeconds(rem);
+
+      if (
+        rem <= 0 &&
+        !timer.isPaused &&
+        (timer.phase === 'focus' || timer.phase === 'break')
+      ) {
+        const nextPhase = timer.phase === 'focus' ? 'awaiting_break' : 'break_done';
+        playSoundCue(state.progress.activeSoundPack, 'timer');
+        commit((prev) => ({
+          ...prev,
+          focusTimer: {
+            ...(prev.focusTimer || createDefaultFocusTimer()),
+            phase: nextPhase,
+            targetEndsAt: null,
+            remainingSeconds: 0,
+            isPaused: false,
+          },
+        }));
+      }
+    };
+
+    updateTick();
+    if ((timer.phase === 'focus' || timer.phase === 'break') && !timer.isPaused) {
+      const id = setInterval(updateTick, 1000);
+      return () => clearInterval(id);
+    }
+  }, [state.focusTimer, state.progress.activeSoundPack, commit]);
+
+  // Ambient focus soundscape follows active focus phase
+  useEffect(() => {
+    const timer = state.focusTimer;
+    if (!timer) return;
+    const shouldPlay =
+      timer.phase === 'focus' && !timer.isPaused && timer.ambientSound !== 'none';
+    ambientAudio.setSound(
+      shouldPlay ? timer.ambientSound : 'none',
+      timer.ambientVolume ?? 0.35
+    );
+  }, [
+    state.focusTimer?.phase,
+    state.focusTimer?.isPaused,
+    state.focusTimer?.ambientSound,
+    state.focusTimer?.ambientVolume,
+  ]);
+
+  useEffect(() => {
+    return () => ambientAudio.stop();
+  }, []);
+
+  // Sync Windows Electron Study Drift Shield while a study sprint is actively running
+  useEffect(() => {
+    const bridge = getDesktopBridge();
+    const timer = state.focusTimer;
+    if (!bridge || !timer) return;
+    const shieldActive = timer.phase === 'focus' && !timer.isPaused;
+    bridge.setStudyShield(shieldActive, Boolean(timer.allowYoutube)).catch(() => {});
+  }, [
+    state.focusTimer?.phase,
+    state.focusTimer?.isPaused,
+    state.focusTimer?.allowYoutube,
+  ]);
 
   const partition = useMemo(
     () => partitionFocusHabits(state.habits, state.logs),
@@ -584,6 +684,301 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     return `Uploaded ${res.counts?.habits ?? 0} habits & ${res.counts?.brainDump ?? 0} brain dumps to cloud.`;
   }, [state]);
 
+  const startFocusTimer = useCallback(
+    (opts?: { focusMinutes?: number; breakMinutes?: number }) => {
+      playSoundCue(state.progress.activeSoundPack, 'minimum');
+      commit((prev) => {
+        const current = prev.focusTimer || createDefaultFocusTimer();
+        const focusMins = Math.max(1, Math.min(180, opts?.focusMinutes ?? current.focusMinutes));
+        const breakMins = Math.max(1, Math.min(60, opts?.breakMinutes ?? current.breakMinutes));
+        const secs = focusMins * 60;
+        return {
+          ...prev,
+          focusTimer: {
+            ...current,
+            phase: 'focus',
+            focusMinutes: focusMins,
+            breakMinutes: breakMins,
+            accumulatedFocusMinutes: focusMins,
+            remainingSeconds: secs,
+            targetEndsAt: new Date(Date.now() + secs * 1000).toISOString(),
+            isPaused: false,
+          },
+        };
+      });
+    },
+    [commit, state.progress.activeSoundPack]
+  );
+
+  const pauseFocusTimer = useCallback(() => {
+    commit((prev) => {
+      const current = prev.focusTimer || createDefaultFocusTimer();
+      const rem = computeFocusRemainingSeconds(current);
+      return {
+        ...prev,
+        focusTimer: {
+          ...current,
+          remainingSeconds: rem,
+          targetEndsAt: null,
+          isPaused: true,
+        },
+      };
+    });
+  }, [commit]);
+
+  const resumeFocusTimer = useCallback(() => {
+    commit((prev) => {
+      const current = prev.focusTimer || createDefaultFocusTimer();
+      const rem = Math.max(1, current.remainingSeconds || current.focusMinutes * 60);
+      return {
+        ...prev,
+        focusTimer: {
+          ...current,
+          remainingSeconds: rem,
+          targetEndsAt: new Date(Date.now() + rem * 1000).toISOString(),
+          isPaused: false,
+        },
+      };
+    });
+  }, [commit]);
+
+  const resetFocusTimer = useCallback(() => {
+    commit((prev) => {
+      const current = prev.focusTimer || createDefaultFocusTimer();
+      return {
+        ...prev,
+        focusTimer: {
+          ...current,
+          phase: 'idle',
+          targetEndsAt: null,
+          remainingSeconds: current.focusMinutes * 60,
+          isPaused: false,
+          accumulatedFocusMinutes: current.focusMinutes,
+        },
+      };
+    });
+  }, [commit]);
+
+  const extendFocusTimer = useCallback(
+    (extraMinutes = 10) => {
+      playSoundCue(state.progress.activeSoundPack, 'braindump');
+      commit((prev) => {
+        const current = prev.focusTimer || createDefaultFocusTimer();
+        const currentRem =
+          current.phase === 'awaiting_break' ? 0 : computeFocusRemainingSeconds(current);
+        const nextRem = currentRem + extraMinutes * 60;
+        return {
+          ...prev,
+          focusTimer: {
+            ...current,
+            phase: 'focus',
+            remainingSeconds: nextRem,
+            targetEndsAt: new Date(Date.now() + nextRem * 1000).toISOString(),
+            isPaused: false,
+            accumulatedFocusMinutes:
+              (current.accumulatedFocusMinutes || current.focusMinutes) + extraMinutes,
+          },
+        };
+      });
+    },
+    [commit, state.progress.activeSoundPack]
+  );
+
+  const startFocusBreak = useCallback(
+    (breakMinutes?: number) => {
+      playSoundCue(state.progress.activeSoundPack, 'minimum');
+      commit((prev) => {
+        const current = prev.focusTimer || createDefaultFocusTimer();
+        const mins = Math.max(1, Math.min(60, breakMinutes ?? current.breakMinutes));
+        const secs = mins * 60;
+        return {
+          ...prev,
+          focusTimer: {
+            ...current,
+            phase: 'break',
+            breakMinutes: mins,
+            remainingSeconds: secs,
+            targetEndsAt: new Date(Date.now() + secs * 1000).toISOString(),
+            isPaused: false,
+          },
+        };
+      });
+    },
+    [commit, state.progress.activeSoundPack]
+  );
+
+  const completeFocusSprint = useCallback(() => {
+    const timer = state.focusTimer || createDefaultFocusTimer();
+    const todayKey = getLocalDateKey();
+    const rem = computeFocusRemainingSeconds(timer);
+    const totalPlannedSecs = (timer.accumulatedFocusMinutes || timer.focusMinutes) * 60;
+    const elapsedMinutes =
+      timer.phase === 'awaiting_break' || timer.phase === 'break' || timer.phase === 'break_done'
+        ? timer.accumulatedFocusMinutes || timer.focusMinutes
+        : Math.max(1, Math.round((totalPlannedSecs - rem) / 60));
+
+    const xpEarned = computeFocusXp(elapsedMinutes);
+    const prevLevel = getLevelInfo(state.progress.xp).level;
+    const nextLevelInfo = getLevelInfo(state.progress.xp + xpEarned);
+    const linkedHabitId = timer.linkedHabitId;
+
+    commit((prev) => {
+      const current = prev.focusTimer || createDefaultFocusTimer();
+      const session: FocusSession = {
+        id: makeId('focus'),
+        dateKey: todayKey,
+        intention: current.intention.trim() || 'Study Sprint',
+        durationMinutes: elapsedMinutes,
+        linkedHabitId: current.linkedHabitId,
+        xpEarned,
+        completedAt: new Date().toISOString(),
+      };
+
+      let nextLogs = prev.logs;
+      let extraHabitXp = 0;
+      if (linkedHabitId) {
+        const alreadyLoggedToday = prev.logs.some(
+          (l) => l.habitId === linkedHabitId && l.dateKey === todayKey && l.level !== 'slipped'
+        );
+        if (!alreadyLoggedToday) {
+          extraHabitXp = computeXpForLog('standard', prev.progress.lowBatteryMode);
+          nextLogs = [
+            {
+              id: makeId('log'),
+              habitId: linkedHabitId,
+              dateKey: todayKey,
+              level: 'standard',
+              xpEarned: extraHabitXp,
+              note: `Completed via Study Timer (${elapsedMinutes}m)`,
+              completedAt: new Date().toISOString(),
+            },
+            ...prev.logs,
+          ];
+        }
+      }
+
+      return {
+        ...prev,
+        logs: nextLogs,
+        focusSessions: [session, ...(prev.focusSessions || [])].slice(0, 120),
+        focusTimer: {
+          ...current,
+          phase: 'idle',
+          targetEndsAt: null,
+          remainingSeconds: current.focusMinutes * 60,
+          isPaused: false,
+          accumulatedFocusMinutes: current.focusMinutes,
+        },
+        progress: {
+          ...prev.progress,
+          xp: prev.progress.xp + xpEarned + extraHabitXp,
+        },
+      };
+    });
+
+    setBurstCounter((c) => c + 1);
+    if (nextLevelInfo.level > prevLevel) {
+      setLevelUpBanner(nextLevelInfo);
+      playSoundCue(state.progress.activeSoundPack, 'levelup');
+    } else {
+      playSoundCue(state.progress.activeSoundPack, 'standard');
+    }
+  }, [commit, state.focusTimer, state.progress.activeSoundPack, state.progress.xp]);
+
+  const updateFocusDraft = useCallback(
+    (
+      patch: Partial<
+        Pick<
+          ActiveFocusTimer,
+          | 'intention'
+          | 'focusMinutes'
+          | 'breakMinutes'
+          | 'linkedHabitId'
+          | 'allowYoutube'
+          | 'ambientSound'
+          | 'ambientVolume'
+        >
+      >
+    ) => {
+      commit((prev) => {
+        const current = prev.focusTimer || createDefaultFocusTimer();
+        const nextFocusMins =
+          typeof patch.focusMinutes === 'number'
+            ? Math.max(1, Math.min(180, patch.focusMinutes))
+            : current.focusMinutes;
+        const isIdle = current.phase === 'idle';
+        return {
+          ...prev,
+          focusTimer: {
+            ...current,
+            ...patch,
+            focusMinutes: nextFocusMins,
+            remainingSeconds: isIdle ? nextFocusMins * 60 : current.remainingSeconds,
+            accumulatedFocusMinutes: isIdle ? nextFocusMins : current.accumulatedFocusMinutes,
+          },
+        };
+      });
+    },
+    [commit]
+  );
+
+  const addFocusSubStep = useCallback(
+    (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      playSoundCue(state.progress.activeSoundPack, 'braindump');
+      commit((prev) => {
+        const current = prev.focusTimer || createDefaultFocusTimer();
+        return {
+          ...prev,
+          focusTimer: {
+            ...current,
+            subSteps: [
+              ...current.subSteps,
+              { id: makeId('step'), text: trimmed, done: false },
+            ],
+          },
+        };
+      });
+    },
+    [commit, state.progress.activeSoundPack]
+  );
+
+  const toggleFocusSubStep = useCallback(
+    (id: string) => {
+      playSoundCue(state.progress.activeSoundPack, 'braindump');
+      commit((prev) => {
+        const current = prev.focusTimer || createDefaultFocusTimer();
+        return {
+          ...prev,
+          focusTimer: {
+            ...current,
+            subSteps: current.subSteps.map((s) =>
+              s.id === id ? { ...s, done: !s.done } : s
+            ),
+          },
+        };
+      });
+    },
+    [commit, state.progress.activeSoundPack]
+  );
+
+  const removeFocusSubStep = useCallback(
+    (id: string) => {
+      commit((prev) => {
+        const current = prev.focusTimer || createDefaultFocusTimer();
+        return {
+          ...prev,
+          focusTimer: {
+            ...current,
+            subSteps: current.subSteps.filter((s) => s.id !== id),
+          },
+        };
+      });
+    },
+    [commit]
+  );
+
   const levelInfo = useMemo(() => getLevelInfo(state.progress.xp), [state.progress.xp]);
   const momentum = useMemo(
     () => computeOverallMomentum(state.habits, state.logs),
@@ -627,6 +1022,18 @@ export function GroundedProvider({ children }: { children: React.ReactNode }) {
     signOutCloud,
     syncCloudNow,
     pushLocalToCloud,
+    focusRemainingSeconds,
+    startFocusTimer,
+    pauseFocusTimer,
+    resumeFocusTimer,
+    resetFocusTimer,
+    extendFocusTimer,
+    startFocusBreak,
+    completeFocusSprint,
+    updateFocusDraft,
+    addFocusSubStep,
+    toggleFocusSubStep,
+    removeFocusSubStep,
   };
 
   return <GroundedContext.Provider value={value}>{children}</GroundedContext.Provider>;

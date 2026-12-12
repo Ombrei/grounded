@@ -1,5 +1,6 @@
 import {
   computeOverallMomentum,
+  createDefaultFocusTimer,
   createInitialGroundedState,
   getCurrentTimeBucket,
   getLocalDateKey,
@@ -102,6 +103,10 @@ export async function loadServerSnapshot() {
         distractionRules:
           profile.distraction_rules ?? fallback.progress.distractionRules,
       },
+      focusTimer: profile.focus_timer
+        ? { ...createDefaultFocusTimer(), ...profile.focus_timer }
+        : fallback.focusTimer,
+      focusSessions: fallback.focusSessions,
       updatedAt: new Date().toISOString(),
     },
   };
